@@ -128,3 +128,22 @@
   .estimate-mobile-missing:empty { display: none; }
   .estimate-mobile-sheet button:focus-visible { outline: 2px solid #846437; outline-offset: -2px; }
 }
+
+.estimate-widget .estimate-range-result .estimate-gross {
+  margin: 1px 0 0;
+  color: #e6ebdf;
+  font: 500 13px/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.estimate-summary [data-estimate-missing]:empty { display: none; }
+@media screen and (max-width: 800px) {
+  .estimate-mobile-balance .estimate-mobile-gross,
+  .estimate-mobile-sheet-total .estimate-mobile-gross {
+    color: #435347;
+    font: 500 12px/1.35 var(--sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .estimate-controls:has(> .estimate-mobile-balance) :is(a, button, input, select, summary) {
+    scroll-margin-block-start: calc(var(--header-height, 64px) + var(--estimate-trail-height, 0px) + 82px);
+  }
+}

@@ -81,6 +81,7 @@
   const controls = estimator.querySelector('.estimate-controls');
   const summary = estimator.querySelector('.estimate-summary');
   const amount = summary.querySelector('[data-estimate-range-total]');
+  const gross = summary.querySelector('.estimate-gross');
   const label = summary.querySelector('[data-estimate-total-label]');
   const pathway = document.querySelector('main > .pathway');
   if (pathway) {
@@ -92,7 +93,7 @@
   trigger.type = 'button';
   trigger.className = 'estimate-mobile-balance';
   trigger.setAttribute('aria-haspopup', 'dialog');
-  trigger.innerHTML = '<span><small></small><strong></strong></span><span class="estimate-mobile-link">内訳を見る <span aria-hidden="true">›</span></span>';
+  trigger.innerHTML = '<span><small></small><strong></strong><small class="estimate-mobile-gross"></small></span><span class="estimate-mobile-link">内訳を見る <span aria-hidden="true">›</span></span>';
   controls.prepend(trigger);
 
   const panel = document.createElement('dialog');
@@ -102,7 +103,7 @@
   trigger.setAttribute('aria-controls', panel.id);
   panel.innerHTML = '<header><h2 id="estimate-mobile-breakdown-title">見積もりの内訳</h2>' +
     '<button type="button" autofocus>閉じる</button></header><div class="estimate-mobile-sheet-body">' +
-    '<p class="estimate-mobile-sheet-total"><span></span><strong></strong></p>' +
+    '<p class="estimate-mobile-sheet-total"><span></span><strong></strong><small class="estimate-mobile-gross"></small></p>' +
     '<dl class="estimate-breakdown"></dl><p class="estimate-mobile-missing"></p>' +
     '<p class="estimate-mobile-terms"></p></div>';
   estimator.append(panel);
@@ -121,6 +122,7 @@
     panel.querySelector('dl').replaceChildren(...rows);
     panel.querySelector('.estimate-mobile-sheet-total span').textContent = label.textContent;
     panel.querySelector('.estimate-mobile-sheet-total strong').textContent = amount.textContent;
+    panel.querySelector('.estimate-mobile-gross').textContent = gross.textContent;
     panel.querySelector('.estimate-mobile-missing').textContent = summary.querySelector('[data-estimate-missing]').textContent;
     panel.querySelector('.estimate-mobile-terms').textContent = summary.querySelector('.estimate-conditions-note').textContent;
   }
@@ -128,10 +130,12 @@
   function refreshAmount() {
     trigger.querySelector('small').textContent = label.textContent;
     trigger.querySelector('strong').textContent = amount.textContent;
+    trigger.querySelector('.estimate-mobile-gross').textContent = gross.textContent;
     if (panel.open) renderBreakdown();
   }
   const observer = new MutationObserver(refreshAmount);
   observer.observe(amount, { childList: true, subtree: true, characterData: true });
+  observer.observe(gross, { childList: true, subtree: true, characterData: true });
   observer.observe(label, { childList: true, subtree: true, characterData: true });
   refreshAmount();
 

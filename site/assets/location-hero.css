@@ -141,6 +141,14 @@
   outline-offset: 3px;
 }
 
+@font-face {
+  font-family: "Rink Hero Mincho";
+  src: url("fonts/noto-serif-jp-600-metrics.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
 .film-evidence {
   grid-area: evidence;
   align-self: end;
@@ -148,6 +156,7 @@
 }
 .film-facts {
   --metric-size: clamp(31px, 3.55vw, 57px);
+  --metric-serif: "Rink Hero Mincho", var(--serif);
   --metric-gap: clamp(12px, 1.7vw, 26px);
   --leaf-width: clamp(17px, 1.7vw, 29px);
   display: grid;
@@ -191,7 +200,7 @@
 .film-fact::after { right: 0; transform: translateY(-50%) scaleX(-1); }
 .film-facts strong {
   align-self: center;
-  font: 600 var(--metric-size)/1 var(--serif);
+  font: 600 var(--metric-size)/1 var(--metric-serif);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.055em;
 }
@@ -203,17 +212,20 @@
   vertical-align: -.015em;
 }
 
-.film-fact-coverage strong, .film-fact-coverage strong small {
-  font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
-  font-weight: 700;
-}
 .film-metric-word {
-  font-size: .88em;
-  letter-spacing: -.065em;
+  display: inline-block;
+  font-size: .89em;
+  line-height: 1;
+  letter-spacing: -.035em;
+  transform: translateY(calc(1px - .15em));
+}
+.film-fact-coverage small {
+  position: relative;
+  top: -.13em;
 }
 .film-facts small {
   margin-inline-start: .1em;
-  font: 600 clamp(13px, 1.24vw, 20px)/1 var(--serif);
+  font: 600 clamp(13px, 1.24vw, 20px)/1 var(--metric-serif);
   letter-spacing: 0;
 }
 .film-fact > span {
