@@ -1,19 +1,19 @@
-:root { --digits: "Rink Numerals"; }
+:root { --digits: "Rink Cormorant Garamond Numerals"; }
 
-/* Playfair Display figures, locally served for ASCII and fullwidth Japanese numerals. */
+/* Cormorant Garamond lining figures for ASCII and fullwidth Japanese digits. */
 @font-face {
-  font-family: "Rink Numerals";
-  src: url("fonts/rink-numerals-normal.woff2") format("woff2");
+  font-family: "Rink Cormorant Garamond Numerals";
+  src: url("fonts/cormorant-numerals-normal.woff2") format("woff2");
   font-style: normal;
-  font-weight: 400 900;
+  font-weight: 300 700;
   font-display: swap;
   unicode-range: U+0030-0039, U+FF10-FF19;
 }
 @font-face {
-  font-family: "Rink Numerals";
-  src: url("fonts/rink-numerals-italic.woff2") format("woff2");
+  font-family: "Rink Cormorant Garamond Numerals";
+  src: url("fonts/cormorant-numerals-italic.woff2") format("woff2");
   font-style: italic;
-  font-weight: 400 900;
+  font-weight: 300 700;
   font-display: swap;
   unicode-range: U+0030-0039, U+FF10-FF19;
 }

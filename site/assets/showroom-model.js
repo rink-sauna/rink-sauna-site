@@ -6,7 +6,7 @@
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   const numeric = /[0-9０-９]/.test(text);
-  const font = numeric ? '40px "Rink Numerals", sans-serif' : "40px sans-serif";
+  const font = numeric ? '40px "Rink Cormorant Garamond Numerals", sans-serif' : "40px sans-serif";
   function draw() {
     context.fillStyle = background;
     context.fillRect(0, 0, width, height);

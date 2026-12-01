@@ -206,10 +206,13 @@
 }
 .film-facts .film-metric-number {
   display: inline-block;
-  font: 600 1.1em/1 var(--digits), Georgia, serif;
+  font: 600 1.255em/1 var(--digits), Georgia, serif;
   font-variant-numeric: lining-nums proportional-nums;
   letter-spacing: 0;
   vertical-align: -.015em;
+}
+.film-fact:not(.film-fact-coverage) strong {
+  transform: translateY(clamp(-3px, calc(3px - .12em), -1px));
 }
 
 .film-metric-word {
