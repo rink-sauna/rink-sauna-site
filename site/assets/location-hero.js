@@ -181,3 +181,23 @@
   toggle.hidden = false;
   syncBackground();
 })();
+
+// The ordinary MP4 link also works without dialog support.
+(() => {
+  const trigger = document.querySelector('.reason-door-preview');
+  const dialog = document.getElementById('door-film');
+  if (!trigger || !dialog?.showModal) return;
+
+  const video = dialog.querySelector('video');
+  trigger.addEventListener('click', (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    dialog.showModal();
+    video.currentTime = 0;
+    video.play().catch(() => {
+      // The native play control remains available when automatic playback is blocked.
+      if (dialog.open) video.focus();
+    });
+  });
+  dialog.addEventListener('close', () => video.pause());
+})();

@@ -85,3 +85,93 @@
   .door-demonstration .shoot-film { justify-self: start; }
   .shot-details-link { justify-content: flex-start; }
 }
+
+/* Only the two new window and door features on the home page. */
+:is(#pair-glass, #door-close) {
+  --detail-height: clamp(82px, 6.6vw, 108px);
+}
+@media (min-width: 1051px) {
+  :is(#pair-glass, #door-close) .reason-method-copy { align-self: start; }
+}
+:is(#pair-glass, #door-close) .reason-visual { width: 100%; min-width: 0; margin: 0; }
+:is(#pair-glass, #door-close) .reason-opening-photo {
+  display: block;
+  width: 100%;
+  height: var(--detail-height);
+  object-fit: cover;
+}
+:is(#pair-glass, #door-close) figcaption {
+  margin: 5px 0 0;
+  color: #495747;
+  font: 500 11px/1.5 var(--sans);
+  text-align: center;
+}
+@media (min-width: 701px) and (max-width: 1050px) {
+  :is(#pair-glass, #door-close) { --detail-height: clamp(128px, 17vw, 176px); }
+}
+@media (min-width: 551px) and (max-width: 700px) {
+  :is(#pair-glass, #door-close) {
+    --detail-height: 16vw;
+    grid-template-columns: minmax(0, 1fr) max(168px, 33.5%);
+  }
+}
+@media (max-width: 550px) {
+  :is(#pair-glass, #door-close) {
+    --detail-height: 35vw;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding-block: 18px;
+  }
+}
+.reason-door-preview {
+  display: block;
+  position: relative;
+  color: #fff;
+  cursor: pointer;
+}
+.reason-door-preview .reason-opening-photo { object-position: 50% 49%; }
+.reason-door-preview:focus-visible { outline: 2px solid #365740; outline-offset: 4px; }
+.reason-door-play {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 30px;
+  color: white;
+  background: rgb(16 34 26 / 83%);
+  font: 500 12px/1.25 var(--sans);
+}
+.reason-door-play::before {
+  content: "";
+  border-left: 8px solid currentColor;
+  border-block: 5px solid transparent;
+}
+.reason-door-preview:hover .reason-door-play { background: #173629; }
+.reason-door-dialog {
+  width: min(480px, calc(100vw - 32px), calc(72svh - 40px));
+  max-height: 92svh;
+  margin: auto;
+  color: #fff9ed;
+  background: #183528;
+}
+.reason-door-bar, .reason-door-bar button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 14px/1.5 var(--sans);
+}
+.reason-door-bar { justify-content: space-between; padding-left: 14px; }
+.reason-door-bar button { min-height: 46px; padding: 0 12px; color: inherit; white-space: nowrap; }
+.reason-door-bar button span { font-size: 20px; }
+.reason-door-bar button:focus-visible { outline: 2px solid #f0d7a8; outline-offset: -4px; }
+.reason-door-dialog video { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; }
+@media (max-width: 360px), (max-height: 460px) {
+  .reason-door-bar, .reason-door-bar button { font-size: 12px; }
+  .reason-door-bar { padding-left: 8px; }
+  .reason-door-bar button { padding-inline: 8px; }
+}
