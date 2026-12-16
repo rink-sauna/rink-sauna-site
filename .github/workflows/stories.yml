@@ -1,0 +1,49 @@
+name: Rink stories and Pages
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [rink-stories-published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: rink-stories-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && vars.RINK_CMS_MODE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s cms
+      - name: Generate only the published site
+        run: python3 -B cms/build.py
+        env:
+          MICROCMS_SERVICE_ID: ${{ vars.MICROCMS_SERVICE_ID }}
+          MICROCMS_READ_KEY: ${{ secrets.MICROCMS_READ_KEY }}
+      - uses: actions/upload-pages-artifact@v3
+        if: vars.RINK_CMS_MODE == 'live'
+        with:
+          path: _site
+  deploy:
+    if: vars.RINK_CMS_MODE == 'live'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v5

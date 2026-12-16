@@ -1,0 +1,319 @@
+{
+  "apiFields": [
+    {
+      "fieldId": "title",
+      "name": "記事タイトル",
+      "kind": "text",
+      "required": true,
+      "description": "一覧と記事の見出しになります。個人名や番地は入れません。"
+    },
+    {
+      "fieldId": "audience",
+      "name": "導入区分",
+      "kind": "select",
+      "required": true,
+      "selectItems": [
+        {
+          "id": "rk1opt0001",
+          "value": "施設・事業"
+        },
+        {
+          "id": "rk1opt0002",
+          "value": "ご自宅・別荘"
+        }
+      ],
+      "multipleSelect": false,
+      "description": null
+    },
+    {
+      "fieldId": "area",
+      "name": "公開する地域",
+      "kind": "select",
+      "required": true,
+      "selectItems": [
+        {
+          "id": "rk2opt0001",
+          "value": "非公開"
+        },
+        {
+          "id": "rk2opt0002",
+          "value": "北海道"
+        },
+        {
+          "id": "rk2opt0003",
+          "value": "青森県"
+        },
+        {
+          "id": "rk2opt0004",
+          "value": "岩手県"
+        },
+        {
+          "id": "rk2opt0005",
+          "value": "宮城県"
+        },
+        {
+          "id": "rk2opt0006",
+          "value": "秋田県"
+        },
+        {
+          "id": "rk2opt0007",
+          "value": "山形県"
+        },
+        {
+          "id": "rk2opt0008",
+          "value": "福島県"
+        },
+        {
+          "id": "rk2opt0009",
+          "value": "茨城県"
+        },
+        {
+          "id": "rk2opt0010",
+          "value": "栃木県"
+        },
+        {
+          "id": "rk2opt0011",
+          "value": "群馬県"
+        },
+        {
+          "id": "rk2opt0012",
+          "value": "埼玉県"
+        },
+        {
+          "id": "rk2opt0013",
+          "value": "千葉県"
+        },
+        {
+          "id": "rk2opt0014",
+          "value": "東京都"
+        },
+        {
+          "id": "rk2opt0015",
+          "value": "神奈川県"
+        },
+        {
+          "id": "rk2opt0016",
+          "value": "新潟県"
+        },
+        {
+          "id": "rk2opt0017",
+          "value": "富山県"
+        },
+        {
+          "id": "rk2opt0018",
+          "value": "石川県"
+        },
+        {
+          "id": "rk2opt0019",
+          "value": "福井県"
+        },
+        {
+          "id": "rk2opt0020",
+          "value": "山梨県"
+        },
+        {
+          "id": "rk2opt0021",
+          "value": "長野県"
+        },
+        {
+          "id": "rk2opt0022",
+          "value": "岐阜県"
+        },
+        {
+          "id": "rk2opt0023",
+          "value": "静岡県"
+        },
+        {
+          "id": "rk2opt0024",
+          "value": "愛知県"
+        },
+        {
+          "id": "rk2opt0025",
+          "value": "三重県"
+        },
+        {
+          "id": "rk2opt0026",
+          "value": "滋賀県"
+        },
+        {
+          "id": "rk2opt0027",
+          "value": "京都府"
+        },
+        {
+          "id": "rk2opt0028",
+          "value": "大阪府"
+        },
+        {
+          "id": "rk2opt0029",
+          "value": "兵庫県"
+        },
+        {
+          "id": "rk2opt0030",
+          "value": "奈良県"
+        },
+        {
+          "id": "rk2opt0031",
+          "value": "和歌山県"
+        },
+        {
+          "id": "rk2opt0032",
+          "value": "鳥取県"
+        },
+        {
+          "id": "rk2opt0033",
+          "value": "島根県"
+        },
+        {
+          "id": "rk2opt0034",
+          "value": "岡山県"
+        },
+        {
+          "id": "rk2opt0035",
+          "value": "広島県"
+        },
+        {
+          "id": "rk2opt0036",
+          "value": "山口県"
+        },
+        {
+          "id": "rk2opt0037",
+          "value": "徳島県"
+        },
+        {
+          "id": "rk2opt0038",
+          "value": "香川県"
+        },
+        {
+          "id": "rk2opt0039",
+          "value": "愛媛県"
+        },
+        {
+          "id": "rk2opt0040",
+          "value": "高知県"
+        },
+        {
+          "id": "rk2opt0041",
+          "value": "福岡県"
+        },
+        {
+          "id": "rk2opt0042",
+          "value": "佐賀県"
+        },
+        {
+          "id": "rk2opt0043",
+          "value": "長崎県"
+        },
+        {
+          "id": "rk2opt0044",
+          "value": "熊本県"
+        },
+        {
+          "id": "rk2opt0045",
+          "value": "大分県"
+        },
+        {
+          "id": "rk2opt0046",
+          "value": "宮崎県"
+        },
+        {
+          "id": "rk2opt0047",
+          "value": "鹿児島県"
+        },
+        {
+          "id": "rk2opt0048",
+          "value": "沖縄県"
+        }
+      ],
+      "multipleSelect": false,
+      "description": "掲載許可がない場合は「非公開」を選びます。"
+    },
+    {
+      "fieldId": "model",
+      "name": "導入モデル",
+      "kind": "text",
+      "description": "型番・仕様が確認できた場合のみ入力。",
+      "required": false
+    },
+    {
+      "fieldId": "heater",
+      "name": "ストーブ",
+      "kind": "text",
+      "description": "確認できた場合のみ入力。",
+      "required": false
+    },
+    {
+      "fieldId": "lead",
+      "name": "紹介文",
+      "kind": "textArea",
+      "required": true,
+      "description": "写真とアンケートで確認できたことを2～3文で紹介します。"
+    },
+    {
+      "fieldId": "background",
+      "name": "導入のきっかけ",
+      "kind": "textArea",
+      "description": null,
+      "required": false
+    },
+    {
+      "fieldId": "installation",
+      "name": "設置の工夫",
+      "kind": "textArea",
+      "description": null,
+      "required": false
+    },
+    {
+      "fieldId": "voice",
+      "name": "お客様の声",
+      "kind": "textArea",
+      "description": "掲載許可のある回答の原文のみ。掲載しない場合は空欄。",
+      "required": false
+    },
+    {
+      "fieldId": "cover",
+      "name": "メイン写真",
+      "kind": "media",
+      "description": "公開前に必ず選択。一覧・記事で使用する許可済みの写真です。",
+      "required": false
+    },
+    {
+      "fieldId": "coverAlt",
+      "name": "メイン写真の説明",
+      "kind": "text",
+      "description": "写真から分かる内容を1文で記載します。",
+      "required": false
+    },
+    {
+      "fieldId": "gallery",
+      "name": "設置写真",
+      "kind": "mediaList",
+      "description": "掲載許可のある写真のみ、掲載順に並べます。",
+      "mediaListLayout": "GRID_3",
+      "required": false
+    },
+    {
+      "fieldId": "captions",
+      "name": "設置写真の説明",
+      "kind": "textArea",
+      "description": "写真の順に1行ずつ記入します。任意。",
+      "required": false
+    },
+    {
+      "fieldId": "approved",
+      "name": "公開前の確認完了",
+      "kind": "boolean",
+      "initialValue": false,
+      "description": "担当者が掲載許可・写真・本文・地域を確認してオンにし、「公開」を押します。オフのままではサイトに掲載されません。",
+      "required": false
+    },
+    {
+      "fieldId": "caseRef",
+      "name": "管理用の案件コード",
+      "kind": "text",
+      "isUnique": true,
+      "required": true,
+      "description": "二重作成防止用。RINK- と台帳の案件番号を入力します。個人名・住所・社内リンクは入れません。サイトには表示されません。"
+    }
+  ],
+  "customFields": []
+}
