@@ -2,6 +2,9 @@ name: Rink stories and Pages
 on:
   push:
     branches: [main, codex/rink-stories-microcms]
+  # Daily at 18:17 JST after go-live. Manual dispatch remains available.
+  schedule:
+    - cron: '17 9 * * *'
   repository_dispatch:
     types: [rink-stories-published]
   workflow_dispatch:
@@ -15,12 +18,13 @@ concurrency:
 jobs:
   build:
     if: >-
-      (github.ref == 'refs/heads/main' && (vars.RINK_CMS_MODE == 'test' || vars.RINK_CMS_MODE == 'live')) ||
+      (github.ref == 'refs/heads/main' && vars.RINK_CMS_MODE == 'live') ||
+      (github.ref == 'refs/heads/main' && vars.RINK_CMS_MODE == 'test' && github.event_name != 'schedule') ||
       (github.ref == 'refs/heads/codex/rink-stories-microcms' && github.event_name == 'push' && vars.RINK_CMS_MODE == 'test')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.ref_name }}
           persist-credentials: false
@@ -41,7 +45,7 @@ jobs:
             diff -qr site _site/site
             echo "No eligible CMS stories. All existing site files are unchanged."
           fi
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && vars.RINK_CMS_MODE == 'live'
         with:
           path: _site
