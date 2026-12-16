@@ -1,7 +1,7 @@
 name: Rink stories and Pages
 on:
   push:
-    branches: [main]
+    branches: [main, codex/rink-stories-microcms]
   repository_dispatch:
     types: [rink-stories-published]
   workflow_dispatch:
@@ -9,18 +9,20 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: rink-stories-pages
+  group: rink-stories-pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' && vars.RINK_CMS_MODE != ''
+    if: >-
+      (github.ref == 'refs/heads/main' && (vars.RINK_CMS_MODE == 'test' || vars.RINK_CMS_MODE == 'live')) ||
+      (github.ref == 'refs/heads/codex/rink-stories-microcms' && github.event_name == 'push' && vars.RINK_CMS_MODE == 'test')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref_name }}
           persist-credentials: false
       - run: python3 -B -m unittest discover -s cms
       - name: Generate only the published site
@@ -28,12 +30,23 @@ jobs:
         env:
           MICROCMS_SERVICE_ID: ${{ vars.MICROCMS_SERVICE_ID }}
           MICROCMS_READ_KEY: ${{ secrets.MICROCMS_READ_KEY }}
+      - name: Check generated pages without deploying
+        if: vars.RINK_CMS_MODE == 'test'
+        run: |
+          test -s _site/site/stories/index.html
+          test -s _site/site/news/1901/index.html
+          test ! -e _site/cms
+          test ! -e _site/.github
+          if ! compgen -G '_site/site/news/cms-*' >/dev/null; then
+            diff -qr site _site/site
+            echo "No eligible CMS stories. All existing site files are unchanged."
+          fi
       - uses: actions/upload-pages-artifact@v3
-        if: vars.RINK_CMS_MODE == 'live'
+        if: github.ref == 'refs/heads/main' && vars.RINK_CMS_MODE == 'live'
         with:
           path: _site
   deploy:
-    if: vars.RINK_CMS_MODE == 'live'
+    if: github.ref == 'refs/heads/main' && vars.RINK_CMS_MODE == 'live'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
