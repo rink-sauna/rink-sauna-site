@@ -95,7 +95,7 @@ if args.folder:
     expect('content="noindex,nofollow"' in top and CONF["gtm"] not in top, "確認用なのに、検索や計測が有効になっています")
 else:
     expect(f'<link rel="canonical" href="{ORIGIN}/">' in top and "noindex" not in top, "トップの検索の設定が正しくありません")
-    expect(f"'{CONF['gtm']}'" in top and all(f"'{i}'" in top for i in [*CONF["gtag"], CONF["clarity"]]), "トップに計測タグがありません")
+    expect(f"'{CONF['gtm']}'" in top and all(f"'{i}'" in top for i in CONF["gtag"]), "トップに計測タグがありません")
     for name, word in (("sitemap.xml", "<urlset"), ("sitemap_index.xml", "/sitemap.xml"), ("robots.txt", "Sitemap:")):
         code, _, text, _ = get(page(name))
         expect(code == 200 and word in text, f"{name} が正しくありません（{code}）")

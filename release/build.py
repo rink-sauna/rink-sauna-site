@@ -181,7 +181,7 @@ def for_search(text, url):
 
 
 def with_tags(text):
-    """計測タグ。今のサイトと同じGTM、GA4、Google広告、Clarity。"""
+    """計測タグ。今のサイトと同じGTM、GA4、Google広告。"""
     gtag = "".join(f"gtag('config','{i}');" for i in CONF["gtag"])
     tags = (f'<script async src="https://www.googletagmanager.com/gtag/js?id={CONF["gtag"][0]}"></script>'
             "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
@@ -189,10 +189,7 @@ def with_tags(text):
             "<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});"
             "var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;"
             "j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);"
-            f"}})(window,document,'script','dataLayer','{CONF['gtm']}');</script>"
-            "<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};"
-            "t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;"
-            f"y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);}})(window,document,'clarity','script','{CONF['clarity']}');</script>")
+            f"}})(window,document,'script','dataLayer','{CONF['gtm']}');</script>")
     viewport = re.search(r'<meta name="viewport"[^>]*>', text)
     text = text[:viewport.end()] + tags + text[viewport.end():]
     frame = (f'<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={CONF["gtm"]}" height="0" width="0" '
