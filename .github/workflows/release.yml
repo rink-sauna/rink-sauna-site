@@ -34,6 +34,5 @@ jobs:
           newest=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/main)
           [[ $newest == "$GITHUB_SHA"* ]] || { echo "::warning::main にもっと新しい版があるので、この回は送りません"; exit 0; }
           install -m 700 -d ~/.ssh
-          cp release/server/known_hosts ~/.ssh/known_hosts
-          (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/id_rsa)
-          bash release/deploy.sh _public "$SSH_USER@ssh.lolipop.jp" 2222
+          (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/rink-deploy)
+          bash release/deploy.sh _public "$SSH_USER"

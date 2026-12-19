@@ -89,6 +89,17 @@ def set_text(text, title, description=None):
     return text
 
 
+def article_links(page, name, title, kind=None, here=None):
+    """一覧ページのデータから、畳んだ文字リンクの一覧を作る。「もっと見る」を押さなくても、検索エンジンが全部の記事へたどれる。"""
+    data = json.loads(one(rf'<script type="application/json" id="{name}">(.*?)</script>', page, "記事の一覧データ"))
+    rows = [(re.search(r'href="([^"]+)"', item["html"])[1], plain(one(r"<h[23][^>]*>(.*?)</h[23]>", item["html"], "記事の題名")))
+            for item in data if kind in (None, item["kind"])]
+    if here:
+        rows = [("../" + url, text) for url, text in rows if not url.endswith("/" + here)]
+    items = "".join(f'<li><a href="{url}">{escape(text)}</a></li>' for url, text in rows)
+    return f'<details class="article-index"><summary>{title}</summary><ul>{items}</ul></details>'
+
+
 def column_index(news):
     """旧サイトにあった /column/ の一覧を、お知らせ一覧のデータから作る。"""
     data = json.loads(one(r'<script type="application/json" id="journal-data">(.*?)</script>', news, "読みものの一覧データ"))
@@ -170,15 +181,18 @@ def for_search(text, url):
 
 
 def with_tags(text):
-    """計測タグ。今のサイトと同じGTMとGA4。"""
-    ga4 = "".join(f"gtag('config','{i}');" for i in CONF["ga4"])
-    tags = (f'<script async src="https://www.googletagmanager.com/gtag/js?id={CONF["ga4"][0]}"></script>'
+    """計測タグ。今のサイトと同じGTM、GA4、Google広告、Clarity。"""
+    gtag = "".join(f"gtag('config','{i}');" for i in CONF["gtag"])
+    tags = (f'<script async src="https://www.googletagmanager.com/gtag/js?id={CONF["gtag"][0]}"></script>'
             "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
-            f"gtag('js',new Date());{ga4}</script>"
+            f"gtag('js',new Date());{gtag}</script>"
             "<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});"
             "var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;"
             "j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);"
-            f"}})(window,document,'script','dataLayer','{CONF['gtm']}');</script>")
+            f"}})(window,document,'script','dataLayer','{CONF['gtm']}');</script>"
+            "<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};"
+            "t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;"
+            f"y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);}})(window,document,'clarity','script','{CONF['clarity']}');</script>")
     viewport = re.search(r'<meta name="viewport"[^>]*>', text)
     text = text[:viewport.end()] + tags + text[viewport.end():]
     frame = (f'<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={CONF["gtm"]}" height="0" width="0" '
@@ -339,6 +353,9 @@ def check(files, pages, indexed, rows, redirects, base, live):
     for row in rows:
         if exists(row["new"][1:]) not in files:
             problems.append(f"旧URL {row['old']} の行き先 {row['new']} がありません")
+    for url in CONF["titles"]:
+        if exists(url[1:]) not in pages:
+            problems.append(f"config.json の titles にある {url} のページがありません")
     for old, new in redirects.items():
         if exists(old[1:]) in files:
             problems.append(f"{old} には新しいページがあるのに、旧URLの表で {new} へ転送する設定になっています")
@@ -348,6 +365,8 @@ def check(files, pages, indexed, rows, redirects, base, live):
 
 
 def build(source, out, stage):
+    if stage not in ("preview", "live"):
+        raise ValueError(f"config.json の stage は preview か live にしてください（今は {stage}）")
     live = stage == "live"
     base = "/" if live else f"/{CONF['folder']}/"
     rows, redirects, moved = read_old_urls()
@@ -367,6 +386,16 @@ def build(source, out, stage):
         if page.startswith("column/") and page != "column/index.html":
             text = swap('href="../../news/index.html">コラム</a>', 'href="../../column/index.html">コラム</a>', text)
             text = swap('<li><a href="../../news/index.html">お知らせ</a></li>', '<li><a href="../../column/index.html">コラム</a></li>', text)
+            links = article_links(pages["news/index.html"], "journal-data", "ほかのコラムの一覧", "column", page)
+            text = swap('<div class="article-back">', links + '<div class="article-back">', text)
+        for listing, name, title in (("news/index.html", "journal-data", "記事の一覧"), ("stories/index.html", "stories-data", "導入事例の一覧")):
+            if page == listing:
+                mark = f'<script type="application/json" id="{name}">'
+                text = swap(mark, article_links(text, name, title) + mark, text)
+        if 'class="full-footer"' in text:
+            # 旧サイトでは全ページにあった、コラムの一覧への入口
+            news = one(r'(<a href="(?:\.\./)*news/index\.html">お知らせ</a>)<a href="(?:\.\./)*terms/index\.html">', text, "フッターのお知らせのリンク")
+            text = swap(news + '<a href="', news + news.replace("news/", "column/").replace("お知らせ", "コラム") + '<a href="', text)
         if page == "index.html":
             # 旧サイトの「/#contact」のリンクから、お問い合わせの場所へ着くようにする
             text = swap('<section class="inquiry-page home-inquiry"', '<span id="contact"></span><section class="inquiry-page home-inquiry"', text)

@@ -4,10 +4,12 @@
   "folder": "rink-site",
   "redirect_status": 302,
   "gtm": "GTM-M3QD5NT4",
-  "ga4": [
+  "gtag": [
     "G-8B1PXNPP1J",
-    "G-4NWZRJC32W"
+    "G-4NWZRJC32W",
+    "AW-11298270397"
   ],
+  "clarity": "q80tbk00d4",
   "recaptcha_site_key": "6Lc4gGsqAAAAAJZdtLCqdmZmDVzOqVXH684iVW57",
   "x_account": "@Rink_SAUNA",
   "site_name": "Rink SAUNA",
@@ -17,7 +19,21 @@
   ],
   "default_image": "assets/brand/rink-film-09-wide.webp",
   "titles": {
-    "/": "バレルサウナの購入なら Rink SAUNA リンクサウナ｜国産ヒノキを使った高品質バレルサウナ"
+    "/": "バレルサウナの購入なら Rink SAUNA リンクサウナ｜国産ヒノキを使った高品質バレルサウナ",
+    "/products/": "商品一覧・比較｜国産ヒノキのバレルサウナ Rink SAUNA（リンクサウナ）",
+    "/products/r12/": "国産ヒノキのバレルサウナ i-barrel Tiny R12｜Rink SAUNA",
+    "/products/r15/": "国産ヒノキのバレルサウナ i-barrel Small R15｜Rink SAUNA",
+    "/products/r18/": "国産ヒノキのバレルサウナ i-barrel Small-Long R18｜Rink SAUNA",
+    "/products/r245/": "国産ヒノキのバレルサウナ i-barrel Medium R245｜Rink SAUNA",
+    "/products/r275/": "国産ヒノキのバレルサウナ i-barrel Medium-Long R275｜Rink SAUNA",
+    "/products/r35/": "国産ヒノキのバレルサウナ i-barrel Large R35｜Rink SAUNA",
+    "/products/r38/": "国産ヒノキのバレルサウナ i-barrel Large R38｜Rink SAUNA",
+    "/products/r40/": "国産ヒノキのバレルサウナ i-barrel Large R40｜Rink SAUNA",
+    "/products/heaters/": "バレルサウナ用ストーブ・熱源（電気・ガス・薪）｜Rink SAUNA",
+    "/products/options/cold-bath/": "国産ヒノキの円形水風呂（1名用・2名用）｜Rink SAUNA",
+    "/products/options/chiller/": "水風呂の冷却水循環装置 チラー｜Rink SAUNA",
+    "/products/options/windows/": "バレルサウナのオプション窓｜Rink SAUNA",
+    "/company/": "会社情報｜Rink株式会社（Rink SAUNA リンクサウナ）"
   },
   "column": {
     "title": "コラム一覧｜Rink SAUNA",

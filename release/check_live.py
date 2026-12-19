@@ -1,4 +1,4 @@
-"""公開したサイトを外から開いて確かめる。旧URL148件の行き先、検索の設定、フォームの準備など。
+"""公開したサイトを外から開いて確かめる。旧URL（old-urls.csv）の行き先、検索の設定、フォームの準備など。
 
     python release/check_live.py                  切替後の本番
     python release/check_live.py --folder         切替前の確認用フォルダ
@@ -41,6 +41,8 @@ def get(url):
                      headers={"Host": u.netloc, "User-Agent": "Mozilla/5.0 (rink-sauna release check)"})
         answer = link.getresponse()
         return answer.status, answer.getheader("Location"), answer.read().decode("utf-8", "replace"), answer
+    except (OSError, http.client.HTTPException) as error:
+        return 0, f"つながりません: {error}", "", None
     finally:
         link.close()
 
@@ -93,12 +95,13 @@ if args.folder:
     expect('content="noindex,nofollow"' in top and CONF["gtm"] not in top, "確認用なのに、検索や計測が有効になっています")
 else:
     expect(f'<link rel="canonical" href="{ORIGIN}/">' in top and "noindex" not in top, "トップの検索の設定が正しくありません")
-    expect(f"'{CONF['gtm']}'" in top and all(f"'{i}'" in top for i in CONF["ga4"]), "トップに計測タグがありません")
+    expect(f"'{CONF['gtm']}'" in top and all(f"'{i}'" in top for i in [*CONF["gtag"], CONF["clarity"]]), "トップに計測タグがありません")
     for name, word in (("sitemap.xml", "<urlset"), ("sitemap_index.xml", "/sitemap.xml"), ("robots.txt", "Sitemap:")):
         code, _, text, _ = get(page(name))
         expect(code == 200 and word in text, f"{name} が正しくありません（{code}）")
 for path in ("/", "/assets/site.css"):
-    cache = get(page(path))[3].getheader("Cache-Control")
+    answer = get(page(path))[3]
+    cache = answer and answer.getheader("Cache-Control")
     expect(cache == "no-cache", f"{path} のキャッシュの設定が効いていません（{cache}）")
 code, _, text, _ = get(page("/no-such-page/deep/"))
 expect(code == 404 and f'href="{BASE}assets/site.css' in text, f"404ページが正しく出ません（{code}）")

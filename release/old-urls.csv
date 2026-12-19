@@ -28,7 +28,7 @@ old,new,site
 /products/1499/,/products/r245/,/products/r245/
 /products/927/,/products/r275/,/products/r275/
 /products/1524/,/products/r275/,/products/r275/
-/products/922/,/products/r35/,/products/r35/
+/products/922/,/products/r38/,/products/r38/
 /products/1528/,/products/r35/,/products/r35/
 /news/page/2/,/news/,/news/
 /news/page/3/,/news/,/news/
@@ -147,3 +147,6 @@ old,new,site
 /news/881/,/news/881/,/news/881/
 /news/886/,/news/886/,/news/886/
 /products/,/products/,/products/
+/wp-content/uploads/2024/12/【記入例①】火を使用する設備等の設置届出書.pdf,/assets/documents/fire-installation-example.pdf,/assets/documents/fire-installation-example.pdf
+/wp-content/uploads/2024/12/【記入例②】火を使用する設備等の設置届出書.pdf,/assets/documents/fire-installation-example-tokyo.pdf,/assets/documents/fire-installation-example-tokyo.pdf
+/wp-content/uploads/2024/12/【記入例②】火を使用する設備等の設置届出書_東京消防庁.pdf,/assets/documents/fire-installation-example-tokyo.pdf,/assets/documents/fire-installation-example-tokyo.pdf

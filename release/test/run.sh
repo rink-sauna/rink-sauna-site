@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 公開する前に、転送・404・フォームの受付を、ApacheとPHPの上で本番と同じ形で試す（GitHub Actions用）。
+# 公開する前に、サーバーへの送り方・転送・404・フォームの受付を、ApacheとPHPの上で本番と同じ形で試す（GitHub Actions用）。
 # メールは外へ送らず、ファイルに受けて中身を確かめる。
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -10,9 +10,28 @@ sudo apt-get update -qq
 sudo apt-get install -y -qq apache2 libapache2-mod-php8.3 php8.3-curl php8.3-mbstring > "$T/apt.log"
 
 # after = 切替後（公開フォルダが rink-site）、before = 切替前（WordPressの下に rink-site がある）
-mkdir -p "$T"/{after,before}/rink-private "$T/mail"
-python3 release/build.py --stage live --out "$T/after/rink-site"
-python3 release/build.py --stage preview --out "$T/before/rink-site"
+mkdir -p "$T"/{after,before,bin,mail}
+python3 release/build.py --stage live --out "$T/live"
+python3 release/build.py --stage preview --out "$T/preview"
+
+# ロリポップの代わりに、手元のフォルダへ deploy.sh で送る（SSHの代わりに、その場で命令を実行する）
+cat > "$T/bin/ssh" <<'EOF'
+#!/bin/sh
+cd "$SERVER" && for command; do :; done && exec sh -c "$command"
+EOF
+chmod +x "$T/bin/ssh"
+ln -s . "$T/after/web"
+ln -s . "$T/before/web"
+send() { SERVER="$T/$1" PATH="$T/bin:$PATH" bash release/deploy.sh "$T/$2" test; }
+send before preview
+send after preview
+mkdir -p "$T/after/rink-site/wp-content/uploads"
+touch "$T/after/rink-site/old-page.html" "$T/after/rink-site/wp-content/uploads/photo.jpg"
+send after live
+[ ! -e "$T/after/rink-site/old-page.html" ]                # 消したページは残さない
+[ -e "$T/after/rink-site/wp-content/uploads/photo.jpg" ]   # 旧サイトの画像は残す
+[ -z "$(find "$T/after/rink-site" -path '*/wp-content' -prune -o ! -name .rink-site \( -type d ! -perm 705 -o -type f ! -perm 604 \) -print)" ]
+if send after preview > /dev/null; then echo "::error::本番用が出ているのに、確認用で上書きできてしまいます"; exit 1; fi
 cp release/test/wordpress.htaccess "$T/before/.htaccess"
 echo '<?php http_response_code(404); ?>WordPress' > "$T/before/index.php"
 
