@@ -32,6 +32,36 @@ send after live
 [ -e "$T/after/rink-site/wp-content/uploads/photo.jpg" ]   # 旧サイトの画像は残す
 [ -z "$(find "$T/after/rink-site" -path '*/wp-content' -prune -o ! -name .rink-site \( -type d ! -perm 705 -o -type f ! -perm 604 \) -print)" ]
 if send after preview > /dev/null; then echo "::error::本番用が出ているのに、確認用で上書きできてしまいます"; exit 1; fi
+
+# 準備の道具。WordPressの代わりに、写す道具が読む3か所だけを答える（after では設定が見つからないことにする）
+cat > "$T/before/wp-load.php" <<'EOF'
+<?php
+$wpdb = new class {
+    public $postmeta = 'wp_postmeta', $options = 'wp_options';
+    public function get_var(string $sql): string
+    {
+        return serialize(SHORTINIT ? match ($sql) {
+            "SELECT meta_value FROM wp_postmeta WHERE post_id = 9 AND meta_key = '_mail'" =>
+                ['recipient' => 'Rink <to@example.com>, to2@example.com', 'additional_headers' => "Cc: cc@example.com\r\nBcc: copy@example.com"],
+            "SELECT meta_value FROM wp_postmeta WHERE post_id = 9 AND meta_key = '_mail_2'" =>
+                ['recipient' => '[email]', 'additional_headers' => 'Reply-To: reply@example.com'],
+            "SELECT option_value FROM wp_options WHERE option_name = 'wpcf7'" => ['version' => '5.7.7', 'recaptcha' => [SITE_KEY => "secret'key"]],
+        } : []);
+    }
+};
+EOF
+echo '<?php $wpdb = new class { public $postmeta, $options; function get_var() { return null; } };' > "$T/after/wp-load.php"
+printf '#!/bin/sh\n[ -s "$HOME/.ssh/rink-deploy.pub" ]\n' > "$T/bin/ssh-copy-id"
+chmod +x "$T/bin/ssh-copy-id"
+mkdir -p "$T/home/.ssh"
+setup() { printf 'test\ntest@example.com\n' | SERVER="$T/$1" HOME="$T/home" PATH="$T/bin:$PATH" bash release/setup.sh; }
+said=$(setup before)
+[[ $said == *"通知の宛先 2件、控え 1件"* && $said != *example.com* && $said != *secret* ]]      # 宛先と鍵は画面に出さない
+[ "$(php -r 'echo json_encode(require $argv[1]);' "$T/before/rink-private/config.php")" = '{"to":["to@example.com","to2@example.com"],"bcc":["copy@example.com"],"reply_to":"reply@example.com","test_to":"test@example.com","recaptcha_secret":"secret'"'"'key"}' ]
+[ "$(stat -c %a "$T/before/rink-private/config.php")" = 600 ]
+[[ $(setup before) == *"そのままにしました"* ]]
+if setup after > /dev/null; then echo "::error::WordPressの設定を読み取れないのに、写したことになっています"; exit 1; fi
+[ ! -e "$T/after/rink-private/config.php" ]
 cp release/test/wordpress.htaccess "$T/before/.htaccess"
 echo '<?php http_response_code(404); ?>WordPress' > "$T/before/index.php"
 

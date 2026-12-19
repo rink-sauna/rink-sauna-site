@@ -6,11 +6,7 @@ set -euo pipefail
 from=$1 account=$2
 folder=$(sed -n 's/.*"folder": *"\([^"]*\)".*/\1/p' release/config.json)
 stop() { echo "::error::$1"; exit 1; }
-# ロリポップの web フォルダの中で命令を実行する
-on_server() {
-  ssh -i ~/.ssh/rink-deploy -p 2222 -o UserKnownHostsFile=release/server/known_hosts -o StrictHostKeyChecking=yes \
-    -o BatchMode=yes -o ConnectTimeout=20 "$account@ssh.lolipop.jp" "cd web && { $1; }"
-}
+on_server() { bash release/server/ssh.sh "$account" "$1"; }
 
 [[ $folder =~ ^rink-[a-z0-9]+$ && $folder != rink-private ]] || stop "送り先のフォルダ名が正しくありません: $folder"
 [[ -f $from/index.html && -f $from/.htaccess && -f $from/api/inquiry.php ]] || stop "組み立てたファイルがそろっていません: $from"

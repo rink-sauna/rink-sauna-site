@@ -10,7 +10,8 @@
 | `config.json` | 確認用か本番用か（`stage`）、転送の種類、計測とreCAPTCHAの番号、検索に出る題名（`titles` に書いたページだけ） |
 | `old-urls.csv` | 旧サイトのURLと行き先。直すと転送に反映される。`site` の列は `site/` の中での場所 |
 | `public/` | 公開フォルダにそのまま入るもの（フォームの受付 `api/inquiry.php`、`robots.txt`、アイコン） |
-| `server/` | ロリポップに手で置く設定の見本と、SSHの接続先を確かめる鍵 |
+| `setup.sh` | 初めて送る前の準備（SSHの鍵の登録と、フォームの設定）。パソコンから1回だけ使う |
+| `server/` | `setup.sh` と `deploy.sh` が使う、ロリポップにつなぐ命令と、フォームの設定を写す道具。設定の見本もここにある |
 | `deploy.sh` | ロリポップの `rink-site` フォルダへ送る（GitHubからも、パソコンからも使う）。ほかのフォルダには触れない |
 | `check_live.py` | 公開したサイトを外から開いて、旧URLの行き先や検索の設定を確かめる |
 | `test/` | 公開前の試験（GitHub Actions の「公開前の試験」） |
@@ -21,12 +22,13 @@
 
 1〜4はGitHubの設定を待たずに進められる。命令は、パソコンの Git Bash で、このリポジトリのフォルダから実行する。「アカウント」は、1の画面に出るSSHのアカウント。main に取り込む前は、先に `git switch claude/lolipop-launch` を実行する。
 
-1. **ロリポップのSSH:** 「サーバーの管理・設定」→「SSH」→「SSHを有効にする」。公開鍵を登録する欄は画面にないので、表示されたアカウントとパスワードを使い、次を1回だけ実行する。
+1. **ロリポップの準備:** 先に「バックアップ」→「バックアップ管理画面」で、「Webサイト」と「データベース」の両方のバックアップを取る。次に「サーバーの管理・設定」→「SSH」→「SSHを有効にする」。続けて次を1回だけ実行し、聞かれたことに答える（アカウントとパスワードは、SSHの画面に出ている）。
 
    ```bash
-   ssh-keygen -t ed25519 -f ~/.ssh/rink-deploy -N ""
-   ssh-copy-id -i ~/.ssh/rink-deploy.pub -p 2222 -o UserKnownHostsFile=release/server/known_hosts アカウント@ssh.lolipop.jp
+   bash release/setup.sh
    ```
+
+   このパソコンの鍵がロリポップに登録され、今のWordPressにあるフォームの宛先と鍵が、新しいフォームの設定（`rink-private/config.php`）に写る。WordPressは読むだけで、何も変えない。
 
 2. **確認用を出す:** https://rink-sauna.com/rink-site/ で見られる（検索には載らない。今のサイトはそのまま）。
 
@@ -34,7 +36,7 @@
    rm -rf _public && PYTHONUTF8=1 python release/build.py && bash release/deploy.sh _public アカウント
    ```
 
-3. **フォームの設定:** ロリポップ！FTP で `rink-private` フォルダに `config.php` を置く（見本は `server/config.sample.php`）。確認用のフォームから、実際の問い合わせに近い長めの文章で送り、`test_to` に届くことを確かめる。
+3. **フォームを試す:** 確認用のフォームから、実際の問い合わせに近い長めの文章で送る。通知は、1で答えた「試し送り」の宛先だけに届く。自動返信は、フォームに入れたアドレスに届く。宛先や鍵を直すときは、ロリポップ！FTP で `rink-private` の `config.php` を開く（見本は `server/config.sample.php`）。
 4. **確かめる:** `PYTHONUTF8=1 python release/check_live.py --folder`
 5. **GitHubから自動で送る:** main に取り込み、次の3つを登録する。`RINK_DEPLOY` を登録するまで、GitHubからは何も送られない。登録したあとは、main に入れるたびに送られる（手で送り直すときは「Actions」→「ロリポップへの公開」→「Run workflow」）。
 
@@ -64,11 +66,11 @@
 1. ロリポップの「バックアップ」→「バックアップ管理画面」で、「Webサイト」と「データベース」の両方のバックアップを取る（それぞれ24時間に1回しか取れない）。
 2. WordPress側で増えた記事や変わった価格がないかを見て、あれば `site/` に反映する。
 3. `config.json` の `stage` を `live` にして main に入れ、Actions が終わるのを待つ。GitHubから送る設定がまだなら、「初めて公開するまで」の2の命令で送る。**「本番用を送りました」と出たことを確かめてから**次へ進む（GitHubから送ったときは、Actions のその回の画面に出る）。確認用のまま5へ進むと、全部のページが検索から消える。
-4. 旧サイトの画像のURLを残す。あわせて、同じつなぎ方の `ls -A web` で、`web` の直下にWordPress以外のファイル（ほかのサービスの確認用など）がないかを見る。5のあとは開けなくなるので、要る物は `release/public/` に入れて送り直す。
+4. 旧サイトの画像のURLを残す。あわせて、`web` の直下にWordPress以外のファイル（ほかのサービスの確認用など）がないかを見る。5のあとは開けなくなるので、要る物は `release/public/` に入れて送り直す。
 
    ```bash
-   ssh -i ~/.ssh/rink-deploy -p 2222 -o UserKnownHostsFile=release/server/known_hosts アカウント@ssh.lolipop.jp \
-     'mkdir -p web/rink-site/wp-content && cp -alfT web/wp-content/uploads web/rink-site/wp-content/uploads'
+   bash release/server/ssh.sh アカウント 'mkdir -p rink-site/wp-content && cp -alfT wp-content/uploads rink-site/wp-content/uploads'
+   bash release/server/ssh.sh アカウント 'ls -A'
    ```
 
 5. ロリポップの「独自ドメイン設定」→ rink-sauna.com の「設定変更」で、公開（アップロード）フォルダを空欄から `rink-site` に変える。反映まで1時間ほどかかることがある。www.rink-sauna.com は、公式の説明では自動でそろう（6で確かめられる）。
@@ -76,15 +78,28 @@
 7. Search Console の「サイトマップ」で `sitemap_index.xml` を送り、トップ・商品一覧・コラムの何本かを「URL検査」で確かめる。広告のリンク先やSNSのプロフィールが旧URLなら、新しいURLに直す。
 8. **7日以内に**、問題がなく、WordPressに戻さないと決めてから、`config.json` の `redirect_status` を `301` にする。302のままでは、検索の評価が新しいURLへ移りにくい。301にしたあとで戻すと、転送を覚えた人のブラウザーで、開けないページが出るおそれがある。送ったら、6の `check_live.py` をもう一度動かす。
 9. ロリポップのサポートが開いている日に（年末年始は1月5日から）、「サーバーの管理・設定」→「PHP設定」で rink-sauna.com を 8.3 に変え、フォームをもう一度試す（今のWordPressにも影響するので、切り替える前には変えない）。
-10. 1か月ほどたったら、もう一度バックアップを取り、4と同じつなぎ方で `mkdir old-wordpress && mv web/index.php web/xmlrpc.php web/wp-* old-wordpress/` を実行して、古いWordPressを公開されない場所へ移す。切り替えたあとも、契約したときのロリポップのドメインで動き続け、自動更新は止まるため。
+10. 1か月ほどたったら、もう一度バックアップを取り、次の命令で古いWordPressを公開されない場所へ移す。切り替えたあとも、契約したときのロリポップのドメインで動き続け、自動更新は止まるため。
+
+    ```bash
+    bash release/server/ssh.sh アカウント 'mkdir ../old-wordpress && mv index.php xmlrpc.php wp-* ../old-wordpress/'
+    ```
 
 切り替えたあとの数週間は、検索の順位が上下することがある。Search Console の「ページ」にある「見つかりませんでした（404）」と、クリック数を見ておく。4週間ほどは、題名・大見出し・URLを大きく変えない（間違いや価格の直し、新しいお知らせはよい）。`old-urls.csv` の転送は、最低1年、できればずっと残す。GA4 の `contact_click`（「お問い合わせ」と書いたボタンなどを押した数）は、ボタンの言葉が変わったので減る。切り替えの前後で比べるのは、フォームの送信（`contact`）にする。
 
 ## 戻すとき・止めるとき
 
-- **WordPressに戻す:** 5で変えた公開フォルダを空欄に戻す。トップが開かない、フォームが届かないといった不具合が30分たっても直らないときが目安。**「ドメイン解除」は押さない**（メールアドレスが消える）。戻したあとで確認用を出し直すときは、先にロリポップ！FTP で `rink-site` の `index.html` を消す（本番用を確認用で上書きしないように、`deploy.sh` が止めるため）。
+- **WordPressに戻す:** 5で変えた公開フォルダを空欄に戻す（10のあとなら、その前に `old-wordpress` の中身を `web` に戻す）。トップが開かない、フォームが届かないといった不具合が30分たっても直らないときが目安。**「ドメイン解除」は押さない**（メールアドレスが消える）。戻したあとで確認用を出し直すときは、先にロリポップ！FTP で `rink-site` の `index.html` を消す（本番用を確認用で上書きしないように、`deploy.sh` が止めるため）。
+- **切り替える前に、準備をなかったことにする:** 上から順に行う。WordPressとメールには影響しない。
+
+  ```bash
+  bash release/server/ssh.sh アカウント 'rm -rf rink-site rink-site.new rink-site.old rink-private && ls -A'
+  bash release/server/ssh.sh アカウント 'sed -i "/ rink-deploy$/d" ../.ssh/authorized_keys'
+  rm ~/.ssh/rink-deploy ~/.ssh/rink-deploy.pub
+  ```
+
+  1行目で確認用とフォームの設定が消え、2行目と3行目でこのパソコンの鍵が外れる。最後に「サーバーの管理・設定」→「SSH」で、SSHを止めるか、パスワードを変える。**切り替えたあとは、1行目を実行しない**（公開中のサイトが消える）。
 - **GitHubからの公開を止める:** 「Actions」→「ロリポップへの公開」→ 右上の「…」→「Disable workflow」。止めている間は、前の回のやり直しもできない。
-- **ロリポップで触らない物:** 戻す可能性がある間は、WordPressのファイルとデータベースを消さず、バックアップの「更新しない」も押さない（今は入り直せない）。「エラーページ変更」（転送の設定が書き換わる）と、ライト・エコノミーへのプラン変更（SSHが使えず、公開できなくなる）もしない。
+- **ロリポップで触らない物:** 戻す可能性がある間は、WordPressのファイルとデータベースを消さず、バックアップの「更新しない」も押さない（今は入り直せない）。「エラーページ変更」と「アクセス制限」（転送の設定が書き換わる）、ライト・エコノミーへのプラン変更（SSHが使えず、公開できなくなる）はしない。
 
 ## 導入事例（microCMS）を取り込んだあと
 
