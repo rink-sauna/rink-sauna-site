@@ -124,7 +124,7 @@
     panel.querySelector('.estimate-mobile-sheet-total strong').textContent = amount.textContent;
     panel.querySelector('.estimate-mobile-gross').textContent = gross.textContent;
     panel.querySelector('.estimate-mobile-missing').textContent = summary.querySelector('[data-estimate-missing]').textContent;
-    panel.querySelector('.estimate-mobile-terms').textContent = summary.querySelector('.estimate-conditions-note').textContent;
+    panel.querySelector('.estimate-mobile-terms').textContent = summary.querySelector('.estimate-conditions-note:not([data-estimate-missing])').textContent;
   }
 
   function refreshAmount() {
