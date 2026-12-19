@@ -108,4 +108,4 @@ for name in ("config.php", "records.php"):
 
 if problems:
     sys.exit("\n".join(f"::error::{p}" for p in problems[:30]) + f"\n問題 {len(problems)}件")
-print(f"{ORIGIN}{BASE}: 旧URL {len(rows)}件の行き先、http・www・index.html のそろえ方、検索と計測の設定に問題ありません")
+print(f"::notice::{ORIGIN}{BASE} 旧URL {len(rows)}件の行き先、http・www・index.html のそろえ方、検索と計測の設定に問題ありません")

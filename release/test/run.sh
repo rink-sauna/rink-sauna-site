@@ -14,7 +14,7 @@ mkdir -p "$T"/{after,before}/rink-private "$T/mail"
 python3 release/build.py --stage live --out "$T/after/rink-site"
 python3 release/build.py --stage preview --out "$T/before/rink-site"
 cp release/test/wordpress.htaccess "$T/before/.htaccess"
-echo 'WordPress' > "$T/before/index.php"
+echo '<?php http_response_code(404); ?>WordPress' > "$T/before/index.php"
 
 cat > "$T/sendmail" <<'EOF'
 #!/bin/sh
@@ -25,13 +25,23 @@ EOF
 chmod +x "$T/sendmail"
 
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=rink-sauna.com -keyout "$T/key.pem" -out "$T/cert.pem" 2> /dev/null
-site() { # <ポート> <公開フォルダ> <SSLを使うか>
-  printf 'Listen 127.0.0.1:%s\n<VirtualHost *:%s>\nDocumentRoot %s\nSSLEngine %s\nSSLCertificateFile %s/cert.pem\nSSLCertificateKeyFile %s/key.pem\n</VirtualHost>\n' "$1" "$1" "$2" "$3" "$T" "$T"
+site() { # <ポート> <公開フォルダ> <外から見えるURL> <SSLを使うか>
+  cat <<EOF
+Listen 127.0.0.1:$1
+<VirtualHost *:$1>
+  DocumentRoot $2
+  ServerName $3
+  SSLEngine $4
+  SSLCertificateFile $T/cert.pem
+  SSLCertificateKeyFile $T/key.pem
+</VirtualHost>
+EOF
 }
 {
   cat <<EOF
 ServerRoot /usr/lib/apache2
 ServerName rink-sauna.com
+UseCanonicalName On
 DefaultRuntimeDir $T
 PidFile $T/apache.pid
 Mutex file:$T default
@@ -48,10 +58,10 @@ TypesConfig /etc/mime.types
 </FilesMatch>
 php_admin_value sendmail_path "$T/sendmail -t -i"
 EOF
-  site 8443 "$T/after/rink-site" on
-  site 8080 "$T/after/rink-site" off
-  site 9443 "$T/before" on
-  site 9080 "$T/before" off
+  site 8443 "$T/after/rink-site" https://rink-sauna.com:443 on
+  site 8080 "$T/after/rink-site" http://rink-sauna.com:80 off
+  site 9443 "$T/before" https://rink-sauna.com:443 on
+  site 9080 "$T/before" http://rink-sauna.com:80 off
 } > "$T/apache.conf"
 /usr/sbin/apache2 -f "$T/apache.conf"
 trap - ERR

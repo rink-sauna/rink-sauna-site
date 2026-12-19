@@ -57,7 +57,8 @@ def call(data, path="/api/inquiry.php", port=8443, method="POST", **headers):
         answer = urllib.request.urlopen(request, context=ssl._create_unverified_context(), timeout=30)
     except urllib.error.HTTPError as error:
         answer = error
-    return answer.status, json.loads(answer.read())
+    text = answer.read().decode()
+    return answer.status, json.loads(text) if path.endswith("inquiry.php") else text
 
 
 def mails():
@@ -204,6 +205,9 @@ class Inquiry(unittest.TestCase):
     def test_切替前は試し送りの宛先にだけ届く(self):
         _, sent = self.accepted(inquiry(), path="/rink-site/api/inquiry.php", port=9443)
         self.assertEqual([(m[2]["To"], m[2]["Bcc"]) for m in sent], [("test@example.com", None), ("customer@example.com", None)])
+        for name in ("config.php", "records.php"):      # 切替前は、設定の置き場所もURLで開けてしまう
+            self.assertTrue((BEFORE / name).exists())
+            self.assertEqual(call(None, path=f"/rink-private/{name}", port=9443, method="GET")[1].strip(), "")
 
 
 if __name__ == "__main__":
@@ -212,4 +216,6 @@ if __name__ == "__main__":
     result = unittest.main(exit=False, verbosity=2).result
     for test, trace in (result.failures + result.errors)[:9]:
         print("::error::" + f"{test}\n{trace[-1500:]}".replace("%", "%25").replace("\n", "%0A"))
-    sys.exit(not result.wasSuccessful())
+    if not result.wasSuccessful():
+        sys.exit(1)
+    print(f"::notice::フォームの受付: {result.testsRun}項目の試験がすべて通りました")

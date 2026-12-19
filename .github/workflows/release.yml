@@ -1,7 +1,8 @@
+# GitHubの設定で変数 RINK_DEPLOY を on にするまで、mainに変更があっても何もしない
 name: ロリポップへの公開
 on:
   push:
-    branches: [main, claude/lolipop-launch]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -9,19 +10,11 @@ permissions:
 
 jobs:
   test:
-    name: 組み立てと試験
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - run: bash release/test/run.sh
+    if: github.ref == 'refs/heads/main' && vars.RINK_DEPLOY == 'on'
+    uses: ./.github/workflows/test.yml
 
-  # GitHubの設定で変数 RINK_DEPLOY を on にするまで動かない
   deploy:
     name: ロリポップへ送る
-    if: github.ref == 'refs/heads/main' && vars.RINK_DEPLOY == 'on'
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 20
