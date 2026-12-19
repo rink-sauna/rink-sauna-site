@@ -13,7 +13,8 @@ declare(strict_types=1);
 
 const FROM = 'contact@rink-sauna.com';
 const KINDS = ['consult' => '導入相談・資料請求', 'estimate' => '見積依頼'];
-const TIMINGS = ['すぐに', '3か月以内', '6か月以内', '1年以内', '未定'];
+// 画面の選択肢 => メールでの書き方（これまでのメールと同じ）
+const TIMINGS = ['すぐに' => 'すぐに', '3か月以内' => '3ヶ月', '6か月以内' => '6ヶ月', '1年以内' => '1年以内', '未定' => '未定'];
 const TRACKING = [
     'gclid' => 'Google Click ID', 'yclid' => 'Yahoo Click ID', 'fclid' => 'Facebook Click ID',
     'ga4_client_id' => 'GA4 Client ID', 'utm_source' => 'UTM Source', 'utm_medium' => 'UTM Medium',
@@ -110,7 +111,7 @@ function validate(array $data): array
     $digits = strlen(preg_replace('/\D/', '', $v['phone']));
     $valid = [
         'kind' => isset(KINDS[$v['kind']]),
-        'timing' => in_array($v['timing'], TIMINGS, true),
+        'timing' => isset(TIMINGS[$v['timing']]),
         'name' => $v['name'] !== '',
         // ブラウザのメール欄と同じ基準。携帯電話の古いアドレス（点が続くものなど）も通す
         'email' => (bool) preg_match('/\A[A-Za-z0-9.!#$%&\'*+\/=?^_`{|}~-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}\z/', $v['email']),
@@ -233,16 +234,18 @@ function send_mail(array $to, string $subject, string $body, array $headers): bo
 
 function inquiry_lines(array $v): string
 {
-    return '種別：' . KINDS[$v['kind']] . "\n導入時期：" . $v['timing'] . "\n\n会社名：" . $v['company']
+    return '種別：' . KINDS[$v['kind']] . "\n導入時期：" . TIMINGS[$v['timing']] . "\n\n会社名：" . $v['company']
         . "\nお名前：" . $v['name'] . "\nE-Mail：" . $v['email'] . "\nお電話：" . $v['phone'] . "\n\nコメント：" . $v['message'];
 }
 
 function notify(array $set, array $v, string $reference, bool $replies): bool
 {
-    $tracking = "▼サイト計測情報\n受付番号: $reference" . ($replies ? '' : "\n自動返信: 送っていません（人の送信か確認できなかったため）");
+    $tracking = '▼サイト計測情報';
     foreach (TRACKING as $name => $label) {
         $tracking .= "\n$label: " . $v[$name];
     }
+    // これまでのメールにない行は、今までの並びを変えないように最後へ足す
+    $tracking .= "\n受付番号: $reference" . ($replies ? '' : "\n自動返信: 送っていません（人の送信か確認できなかったため）");
     $body = "お問合せがありました。\n\n" . inquiry_lines($v) . "\n\n---\n$tracking\n---\n\n以上\n";
     $bcc = $set['bcc'] ? ['Bcc' => implode(', ', $set['bcc'])] : [];
     return send_mail($set['to'], 'Rink｜HPお問合せ 種別：' . KINDS[$v['kind']], $body, $bcc);
@@ -251,7 +254,7 @@ function notify(array $set, array $v, string $reference, bool $replies): bool
 function auto_reply(array $set, array $v, string $reference): bool
 {
     $body = $v['name'] . "様\n\nRink SAUNAです。\nこの度は、お問合せありがとうございます。\n下記内容で、受付いたしました。\n\n"
-        . "受付番号：$reference\n\n" . inquiry_lines($v)
+        . "受付番号：$reference\n" . inquiry_lines($v)
         . "\n\n\n\n内容を確認の上、\nスタッフよりご連絡いたします。\n\n\nこのメールは、自動返送です。\n返信はできませんので、ご注意ください。\n\n以上\n\n"
         . "—--------------------—--------------------—--------------------\nRink株式会社\nMail: " . FROM . "\n";
     return send_mail([$v['email']], '国産ヒノキ・バレルサウナ Rink SAUNA｜お問合せ', $body, ['Reply-To' => $set['reply_to'] ?: FROM]);

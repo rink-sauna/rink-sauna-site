@@ -197,7 +197,7 @@ class Inquiry(unittest.TestCase):
     def test_種別が相談のとき(self):
         _, sent = self.accepted(inquiry(kind="consult", company="", message=""))
         self.assertEqual(sent[0][2]["Subject"], "Rink｜HPお問合せ 種別：導入相談・資料請求")
-        self.assertIn("種別：導入相談・資料請求\n導入時期：3か月以内\n\n会社名：\nお名前：試験 太郎\n", body(sent[0][2]))
+        self.assertIn("種別：導入相談・資料請求\n導入時期：3ヶ月\n\n会社名：\nお名前：試験 太郎\n", body(sent[0][2]))
 
     def test_正しくない送り方(self):
         self.refused(403, inquiry(), Origin="https://example.com")

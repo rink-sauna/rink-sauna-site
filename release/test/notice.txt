@@ -1,7 +1,7 @@
 お問合せがありました。
 
 種別：見積依頼
-導入時期：3か月以内
+導入時期：3ヶ月
 
 会社名：株式会社サンプル
 お名前：試験 太郎
@@ -16,7 +16,6 @@ E-Mail：customer@example.com
 
 ---
 ▼サイト計測情報
-受付番号: {reference}
 Google Click ID: TESTGCLID
 Yahoo Click ID: null
 Facebook Click ID: null
@@ -26,6 +25,7 @@ UTM Medium: null
 UTM Campaign: null
 リファラー: null
 初回ランディングページ: https://rink-sauna.com/?gclid=TESTGCLID
+受付番号: {reference}
 ---
 
 以上
