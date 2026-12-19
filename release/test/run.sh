@@ -13,6 +13,7 @@ sudo apt-get install -y -qq apache2 libapache2-mod-php8.3 php8.3-curl php8.3-mbs
 mkdir -p "$T"/{after,before,bin,mail}
 python3 release/build.py --stage live --out "$T/live"
 python3 release/build.py --stage preview --out "$T/preview"
+find "$T/live" -name '*.js' -print0 | xargs -0 -n 1 node --check      # JavaScriptの書き間違い
 
 # ロリポップの代わりに、手元のフォルダへ deploy.sh で送る（SSHの代わりに、その場で命令を実行する）
 cat > "$T/bin/ssh" <<'EOF'

@@ -21,7 +21,7 @@ const TRACKING = [
     'utm_campaign' => 'UTM Campaign', 'referrer' => 'リファラー', 'landing_page' => '初回ランディングページ',
 ];
 const MAX_BODY = 65536;
-const HOURLY_PER_IP = 6;
+const HOURLY_PER_IP = 20;
 const HOURLY_TOTAL = 60;
 const RECORD_HEAD = "<?php http_response_code(404); exit; ?>\n";
 
@@ -245,7 +245,7 @@ function notify(array $set, array $v, string $reference, bool $replies): bool
         $tracking .= "\n$label: " . $v[$name];
     }
     // これまでのメールにない行は、今までの並びを変えないように最後へ足す
-    $tracking .= "\n受付番号: $reference" . ($replies ? '' : "\n自動返信: 送っていません（人の送信か確認できなかったため）");
+    $tracking .= "\n受付番号: $reference" . ($replies ? '' : "\n自動返信: 送っていません（人の送信と確認できないか、受付の記録が使えないため）");
     $body = "お問合せがありました。\n\n" . inquiry_lines($v) . "\n\n---\n$tracking\n---\n\n以上\n";
     $bcc = $set['bcc'] ? ['Bcc' => implode(', ', $set['bcc'])] : [];
     return send_mail($set['to'], 'Rink｜HPお問合せ 種別：' . KINDS[$v['kind']], $body, $bcc);

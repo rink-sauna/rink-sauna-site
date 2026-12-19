@@ -36,8 +36,8 @@ $set = [
     'test_to' => TEST_TO,
     'recaptcha_secret' => $plugin['recaptcha'][SITE_KEY] ?? '',
 ];
-if (!$set['to'] || $set['reply_to'] === '' || $set['recaptcha_secret'] === '') {
-    echo 'WordPressの設定を読み取れませんでした（通知の宛先 ', count($set['to']), '件、返信先', $set['reply_to'] === '' ? 'なし' : 'あり',
+if (!$set['to'] || !$set['bcc'] || $set['reply_to'] === '' || $set['recaptcha_secret'] === '') {
+    echo 'WordPressの設定を読み取れませんでした（通知の宛先 ', count($set['to']), '件、控え ', count($set['bcc']), '件、返信先', $set['reply_to'] === '' ? 'なし' : 'あり',
         '、reCAPTCHAの鍵', $set['recaptcha_secret'] === '' ? 'なし' : 'あり', "）。何も書き込んでいません。\n";
     exit(1);
 }

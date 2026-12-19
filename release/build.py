@@ -245,6 +245,8 @@ def htaccess(redirects, base, live):
               r"RewriteCond %{THE_REQUEST} \s/+([^?\s]*/)?index\.html[?\s]",
               rf"RewriteRule ^(.*/)?index\.html$ {home}$1 [R=301,L]",
               "</IfModule>", "",
+              "# 送信してすぐに画面を閉じても、受付を最後まで動かす（ロリポップのサーバー用。今のWordPressと同じ設定）",
+              "<IfModule Litespeed>", "SetEnv noabort 1", "</IfModule>", "",
               "# ページ・CSS・JavaScriptは毎回更新を確かめ、画像や動画は1週間使い回す", "<IfModule mod_headers.c>",
               r'<FilesMatch "\.(html|css|js|json|xml|txt)$">', 'Header set Cache-Control "no-cache"', "</FilesMatch>",
               r'<FilesMatch "\.(webp|png|jpe?g|svg|ico|woff2|mp4|pdf)$">', 'Header set Cache-Control "public, max-age=604800"', "</FilesMatch>"]
@@ -361,6 +363,40 @@ def check(files, pages, indexed, rows, redirects, base, live):
     return problems
 
 
+# 本体価格が「機種・税別・税込」の順に書かれている形（商品のカード、トップのカード、見積もりの選択欄、比較のデータ）
+PRICED = [r'data-product-id="(R\d+)"(?:(?!data-product-id).)*?本体価格（税別）</span><strong>([\d,]+)円</strong><span class="p-price-tax">税込 ([\d,]+)円',
+          r'<h3>(R\d+)</h3>(?:(?!<h3>).)*?<strong>([\d.]+)</strong>万円(?:(?!<h3>).)*?税込 ([\d,]+)円',
+          r'i-barrel (R\d+) ｜ ([\d,]+)円()',
+          r'"id":\s*"(R\d+)"(?:(?!"id":).)*?"price":\s*"([\d,]+)円",\s*"basis":\s*"[^"]*税込 ([\d,]+)円']
+
+
+def check_prices(pages):
+    """見積もりの値段表と、ページに書いた値段がそろっているか。1か所だけ直したまま公開しないように見る。"""
+    tables = {page: json.loads(found[1]) for page, text in pages.items()
+              if (found := re.search(r'id="estimate-catalog-data">(.*?)</script>', text, re.S))}
+    table = tables["estimate/index.html"]
+    problems = [f"{page}: 見積もりの値段表が、費用見積のページ（estimate/）と違います" for page in tables if tables[page] != table]
+    models = {model["code"]: model["price"] for model in table["models"]}
+    for page, text in pages.items():
+        found = [hit for shape in PRICED for hit in re.findall(shape, text, re.S)]
+        own = re.fullmatch(r"products/(r\d+)/index\.html", page)
+        if own:     # 機種のページは、見出しの下と仕様の表にも書いてある
+            found += [(own[1].upper(), *hit) for hit in
+                      re.findall(r'<h1(?:(?!data-product-id).)*?本体価格（税別）</span><strong>([\d,]+)円</strong><span class="p-price-tax">税込 ([\d,]+)円', text, re.S)
+                      + re.findall(r"本体価格</dt><dd>([\d,]+)円（税別）／([\d,]+)円（税込）", text)]
+        for code, net, tax in found:
+            right = models.get(code)
+            if right and (net not in (f"{right:,}", f"{right / 10000:g}") or tax not in ("", f"{right * 11 // 10:,}")):
+                problems.append(f"{page}: {code} の本体価格（{net}{f' / 税込 {tax}' if tax else ''}）が、見積もりの値段表の {right:,}円 と違います")
+    # 書き方の形が変わっても、値段そのものがどこにもなければ気づけるようにする
+    for group in table.values():
+        for item in group if isinstance(group, list) else []:
+            where = f'products/{item["code"].lower()}/' if item in table["models"] else "products/"
+            if item.get("price") and not any(f'{item["price"]:,}円' in text for page, text in pages.items() if page.startswith(where)):
+                problems.append(f'{where}: 見積もりの値段表にある {item.get("code") or item.get("id")} の {item["price"]:,}円 が出てきません')
+    return problems
+
+
 def build(source, out, stage):
     if stage not in ("preview", "live"):
         raise ValueError(f"config.json の stage は preview か live にしてください（今は {stage}）")
@@ -431,7 +467,7 @@ def build(source, out, stage):
             folder.rmdir()          # 名前を変えたコラムの、空になったフォルダ
 
     files = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
-    problems = check(files, done, indexed, rows, redirects, base, live)
+    problems = check(files, done, indexed, rows, redirects, base, live) + check_prices(done)
     script = (out / "assets/support.js").read_text("utf-8")
     problems += [f"assets/support.js に {word} がありません（フォームが送信できなくなります）"
                  for word in ("rinkInquiryToken", "data-inquiry-extra", "rink:inquiry-sent", "api/inquiry.php") if word not in script]

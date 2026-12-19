@@ -10,12 +10,14 @@ on_server() { bash release/server/ssh.sh "$account" "$1"; }
 
 read -rp "SSHのアカウント: " account
 [[ -f $key ]] || ssh-keygen -q -t ed25519 -N "" -C rink-deploy -f "$key"
+echo "SSHのパスワードを聞かれたら、貼り付けて Enter を押してください（入力しても、画面には何も出ません）。"
 ssh-copy-id -i "$key.pub" -p 2222 -o UserKnownHostsFile=release/server/known_hosts -o StrictHostKeyChecking=yes "$account@ssh.lolipop.jp"
 
 if on_server "[ -f rink-private/config.php ]" < /dev/null; then
   echo "フォームの設定はもうあるので、そのままにしました。"
   exit
 fi
+echo "試し送りの通知は、本物と同じ件名で届きます。お客様の問い合わせと混ざらないように、自分のアドレスを入れてください。"
 read -rp "試し送りを受け取るメールアドレス: " test_to
 [[ $test_to =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || { echo "メールアドレスの書き方を確かめて、もう一度実行してください。"; exit 1; }
 site_key=$(sed -n 's/.*"recaptcha_site_key": *"\([^"]*\)".*/\1/p' release/config.json)

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import ssl
+import subprocess
 import sys
 import threading
 import time
@@ -159,7 +160,7 @@ class Inquiry(unittest.TestCase):
         self.assertEqual(len(self.accepted(data)[1]), 2)
 
     def test_続けて送りすぎると止める(self):
-        for _ in range(6):
+        for _ in range(20):
             self.accepted(inquiry())
         self.refused(429, inquiry())
 
@@ -199,6 +200,31 @@ class Inquiry(unittest.TestCase):
         self.assertEqual(sent[0][2]["Subject"], "Rink｜HPお問合せ 種別：導入相談・資料請求")
         self.assertIn("種別：導入相談・資料請求\n導入時期：3ヶ月\n\n会社名：\nお名前：試験 太郎\n", body(sent[0][2]))
 
+    def test_画面の選択肢はどれも受け付ける(self):
+        for page in ("index.html", "contact/index.html"):
+            text = (WORK / "after/rink-site" / page).read_text("utf-8")
+            timings = re.findall(r"<option>(.*?)</option>", re.search(r'<select[^>]*name="timing".*?</select>', text, re.S)[0])
+            self.assertGreater(len(timings), 1)
+            for timing in timings:
+                self.accepted(inquiry(timing=timing))
+            for kind in re.findall(r'name="kind" value="(.*?)"', text):
+                self.accepted(inquiry(kind=kind))
+
+    def test_画面の送信ボタンが押せる(self):
+        """support.js が途中で止まると、ボタンは押せないまま残る。計測タグのない確認用のページを、Chromeで開いて見る"""
+        for page in ("", "contact/"):
+            try:
+                seen = subprocess.run([
+                    "google-chrome", "--headless", "--no-sandbox", "--ignore-certificate-errors", f"--user-data-dir={WORK / 'chrome'}",
+                    "--host-resolver-rules=MAP rink-sauna.com 127.0.0.1:9443, MAP * ~NOTFOUND", "--virtual-time-budget=5000",
+                    "--dump-dom", f"https://rink-sauna.com/rink-site/{page}"], capture_output=True, text=True, timeout=60).stdout
+            except (OSError, subprocess.TimeoutExpired):
+                seen = ""
+            button = re.search(r"<button[^>]*data-inquiry-submit[^>]*>", seen)
+            if not button:
+                self.skipTest("Chromeでページを開けませんでした")      # 試験の機械の都合で、公開を止めない
+            self.assertNotIn("disabled", button[0])
+
     def test_正しくない送り方(self):
         self.refused(403, inquiry(), Origin="https://example.com")
         self.refused(415, inquiry(), **{"Content-Type": "text/plain"})
@@ -231,4 +257,6 @@ if __name__ == "__main__":
         print("::error::" + f"{test}\n{trace[-1500:]}".replace("%", "%25").replace("\n", "%0A"))
     if not result.wasSuccessful():
         sys.exit(1)
-    print(f"::notice::フォームの受付: {result.testsRun}項目の試験がすべて通りました")
+    for test, reason in result.skipped:
+        print(f"::warning::{test} は確かめられませんでした（{reason}）")
+    print(f"::notice::フォームの受付: {result.testsRun - len(result.skipped)}項目の試験がすべて通りました")

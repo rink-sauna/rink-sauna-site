@@ -26,8 +26,8 @@ BASE = f"/{CONF['folder']}/" if args.folder else "/"
 problems = []
 
 
-def get(url):
-    """転送をたどらずに1回だけ開く。"""
+def get(url, form=None):
+    """転送をたどらずに1回だけ開く。form を渡すと、お問い合わせフォームと同じ形で送る。"""
     u = urlsplit(url)
     secure = u.scheme == "https"
     host, port = u.hostname, None
@@ -36,9 +36,12 @@ def get(url):
         host, port = "127.0.0.1", int(args.local.split(",")[0 if secure else 1])
         context = ssl._create_unverified_context()
     link = http.client.HTTPSConnection(host, port, timeout=30, context=context) if secure else http.client.HTTPConnection(host, port, timeout=30)
+    headers = {"Host": u.netloc, "User-Agent": "Mozilla/5.0 (rink-sauna release check)"}
+    if form:
+        headers |= {"Origin": ORIGIN, "Content-Type": "application/json"}
     try:
-        link.request("GET", (u.path or "/") + (f"?{u.query}" if u.query else ""),
-                     headers={"Host": u.netloc, "User-Agent": "Mozilla/5.0 (rink-sauna release check)"})
+        link.request("POST" if form else "GET", (u.path or "/") + (f"?{u.query}" if u.query else ""),
+                     json.dumps(form, ensure_ascii=False, separators=(",", ":")).encode() if form else None, headers)
         answer = link.getresponse()
         return answer.status, answer.getheader("Location"), answer.read().decode("utf-8", "replace"), answer
     except (OSError, http.client.HTTPException) as error:
@@ -107,6 +110,19 @@ code, _, text, _ = get(page("/no-such-page/deep/"))
 expect(code == 404 and f'href="{BASE}assets/site.css' in text, f"404ページが正しく出ません（{code}）")
 code = get(page("/api/inquiry.php"))[0]
 expect(code == 405, {503: "フォームの設定（rink-private/config.php）がまだ入っていません"}.get(code, f"フォームの受付が動いていません（{code}）"))
+# 実際のお問い合わせに近い中身を、わざと「同意なし」で送る。受付まで届けば同意の所だけを断られ（422）、メールは送られない
+code, _, text, _ = get(page("/api/inquiry.php"), {
+    "kind": "estimate", "timing": "3か月以内", "company": "（株）サンプル & Co.", "name": "確認 太郎", "email": "check@example.com",
+    "phone": "090-1234-5678", "website": "", "consent": False, "requestId": "0" * 36, "token": "03AFcWeA6-x_--9Qz" * 120,
+    "message": "Rink SAUNA 導入の見積り相談\n台数：1台\n【1台目】Rink i-barrel R15\nRink i-barrel R15：1,350,000円（税別）\n"
+               "現在の選択分（税別）：1,690,000円\n※基礎・電気・給排水工事等は含みません。\n\n"
+               "はじめまして。庭（約3m×4m）に置けますか？ 予算は200万円以下、できれば50%は補助金で…と考えています。\n"
+               "参考にしたページ: https://rink-sauna.com/products/r15/?a=1&b=2#spec\n「5.5kW」と「8kW」の違いも知りたいです; よろしくお願いします。\n" * 4,
+    "gclid": "Cj0KCQiA-check_" * 6, "yclid": "", "fclid": "", "ga4_client_id": "1234567890.1234567890",
+    "utm_source": "google", "utm_medium": "cpc", "utm_campaign": "バレルサウナ|検索", "referrer": "https://www.google.com/",
+    "landing_page": page("/products/r15/") + "?utm_source=google&utm_medium=cpc&gclid=Cj0KCQiA-check_"})
+expect(code == 503 or '"fields":["consent"]' in text,
+       f"フォームの送信が、受付に届く前に止められています（{code}）。ロリポップのWAFが原因かもしれません")
 for name in ("config.php", "records.php"):
     code, _, text, _ = get(f"{ORIGIN}/rink-private/{name}")
     expect(code >= 400 or not text.strip(), f"rink-private/{name} の中身が外から見えています")
