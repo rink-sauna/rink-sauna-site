@@ -87,7 +87,7 @@ redirect(page("/index.html") + "?b=2", page("/") + "?b=2", 301)
 code, location, _, _ = get(page("/products"))
 expect(code in (301, 302) and location in (page("/products/"), BASE + "products/"), f"/products → {code} {location}")
 
-code, _, top, answer = get(page("/"))
+code, _, top, _ = get(page("/"))
 expect(code == 200 and "<title>" in top, f"トップが開けません（{code}）")
 if args.folder:
     expect('content="noindex,nofollow"' in top and CONF["gtm"] not in top, "確認用なのに、検索や計測が有効になっています")
@@ -97,7 +97,9 @@ else:
     for name, word in (("sitemap.xml", "<urlset"), ("sitemap_index.xml", "/sitemap.xml"), ("robots.txt", "Sitemap:")):
         code, _, text, _ = get(page(name))
         expect(code == 200 and word in text, f"{name} が正しくありません（{code}）")
-expect(answer.getheader("Cache-Control") == "no-cache", f"トップのキャッシュの設定が効いていません（{answer.getheader('Cache-Control')}）")
+for path in ("/", "/assets/site.css"):
+    cache = get(page(path))[3].getheader("Cache-Control")
+    expect(cache == "no-cache", f"{path} のキャッシュの設定が効いていません（{cache}）")
 code, _, text, _ = get(page("/no-such-page/deep/"))
 expect(code == 404 and f'href="{BASE}assets/site.css' in text, f"404ページが正しく出ません（{code}）")
 code = get(page("/api/inquiry.php"))[0]

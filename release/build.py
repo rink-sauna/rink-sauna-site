@@ -29,6 +29,12 @@ def one(pattern, text, what):
     return found[0]
 
 
+def swap(old, new, text):
+    if text.count(old) != 1:
+        raise ValueError(f"置き換える場所が{text.count(old)}か所あります（1か所のはず）: {old}")
+    return text.replace(old, new)
+
+
 def plain(fragment):
     return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", "", fragment))).strip()
 
@@ -64,12 +70,12 @@ def tidy_links(text, page, moved):
     here = folder_of(page)
     there = moved.get(here, here)
 
-    def swap(match):
+    def shorter(match):
         target = posixpath.normpath(posixpath.join(here, match[1]))
         link = posixpath.relpath(moved.get(target, target), there)
         return "./" if link == "." else link + "/"
 
-    return INDEX_LINK.sub(swap, text)
+    return INDEX_LINK.sub(shorter, text)
 
 
 def set_text(text, title, description=None):
@@ -103,7 +109,8 @@ def column_index(news):
 
 def main_image(text, url):
     """ページの代表画像。本文で最初に出てくる大きな写真を使う。"""
-    for tag in re.findall(r"<img\b[^>]*>", text[text.find("<main"):]):
+    body = text[text.find("<main"):].split("</main>")[0].split("article-related")[0]
+    for tag in re.findall(r"<img\b[^>]*>", body):
         src, width = re.search(r'\ssrc="([^"]+)"', tag), re.search(r'\swidth="(\d+)"', tag)
         if src and width and int(width[1]) >= 600 and not src[1].endswith(".svg"):
             return urljoin(url, unescape(src[1]))
@@ -138,12 +145,14 @@ def structured_data(text, url, title, description, image):
 
 
 def article_dates(text):
-    header = re.search(r'<header class="article-header.*?</header>', text, re.S)
-    published = header and re.search(r'<time datetime="([\d-]+)"', header[0])
-    if not published:
+    header = re.search(r'<header class="article-header.*?<h1', text, re.S)
+    if not header:
         return None, None
-    modified = re.search(r"更新 (\d{4})\.(\d\d)\.(\d\d)", header[0])
-    return published[1], "-".join(modified.groups()) if modified else published[1]
+    published = one(r'<time datetime="(\d{4}-\d\d-\d\d)"', header[0], '公開日（datetime="2026-01-05" の形）')
+    modified = re.search(r"更新 (\d{4})\.(\d\d)\.(\d\d)<", header[0])
+    if "更新" in header[0] and not modified:
+        raise ValueError("更新日は「更新 2026.01.05」の形で書いてください")
+    return published, "-".join(modified.groups()) if modified else published
 
 
 def for_search(text, url):
@@ -184,9 +193,7 @@ def with_form(text, page):
     """フォームを実際に送る設定にする。流入元の欄は、今のサイトと同じ名前にしておくとGTMが書き込む。"""
     text = text.replace('data-delivery="preview"', 'data-delivery="live"')
     hidden = "".join(f'<input type="hidden" name="{name}" data-inquiry-extra>' for name in TRACKING)
-    note = ('<p class="inquiry-file-note">このフォームはreCAPTCHAで保護されています。Googleの'
-            '<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>と'
-            '<a href="https://policies.google.com/terms" target="_blank" rel="noopener">利用規約</a>が適用されます。</p>'
+    note = ('<p class="inquiry-file-note">このサイトはreCAPTCHAで保護されています。</p>'
             "<style>.grecaptcha-badge{visibility:hidden}</style>")
     start = text.index("data-inquiry-form ")
     end = text.index("</form>", start)
@@ -288,7 +295,7 @@ class Parts(HTMLParser):
 
 def check(files, pages, indexed, rows, redirects, base, live):
     """files は出力した全ファイルの名前、pages はそのうちページの中身。"""
-    problems = []
+    problems, linked = [], {"index.html"}
     parts = {page: Parts(text) for page, text in pages.items()}
 
     def exists(path):
@@ -305,6 +312,8 @@ def check(files, pages, indexed, rows, redirects, base, live):
                 problems.append(f"{page}: 公開フォルダの外を指しています {ref}")
                 continue
             target = exists(url.path[len(base):])
+            if target != page:
+                linked.add(target)
             if target not in files:
                 problems.append(f"{page}: リンク先がありません {ref}")
             elif "index.html" in url.path:
@@ -323,6 +332,8 @@ def check(files, pages, indexed, rows, redirects, base, live):
             titles.setdefault(one(r"<title>(.*?)</title>", text, "題名"), []).append(page)
             if text.count(f'<link rel="canonical" href="{escape(url)}">') != 1 or "noindex" in text:
                 problems.append(f"{page}: 検索の設定が正しくありません")
+            if page not in linked:
+                problems.append(f"{page}: どのページからもリンクされていません（下書きや控えか、一覧への足し忘れ）")
             json.loads(one(r'<script type="application/ld\+json">(.*?)</script>', text, "構造化データ"))
         problems += [f"題名が同じページがあります {same}" for same in titles.values() if len(same) > 1]
     for row in rows:
@@ -353,12 +364,12 @@ def build(source, out, stage):
         target = moved.get(folder_of(page), folder_of(page)).strip("/")
         target = posixpath.join(target, posixpath.basename(page))
         url = ORIGIN + base + quote(path_of(target))
-        if page.startswith("column/"):
-            text = text.replace('href="../../news/index.html">コラム</a>', 'href="../../column/index.html">コラム</a>')
-            text = text.replace('<li><a href="../../news/index.html">お知らせ</a></li>', '<li><a href="../../column/index.html">コラム</a></li>')
+        if page.startswith("column/") and page != "column/index.html":
+            text = swap('href="../../news/index.html">コラム</a>', 'href="../../column/index.html">コラム</a>', text)
+            text = swap('<li><a href="../../news/index.html">お知らせ</a></li>', '<li><a href="../../column/index.html">コラム</a></li>', text)
         if page == "index.html":
             # 旧サイトの「/#contact」のリンクから、お問い合わせの場所へ着くようにする
-            text = text.replace('<section class="inquiry-page home-inquiry"', '<span id="contact"></span><section class="inquiry-page home-inquiry"')
+            text = swap('<section class="inquiry-page home-inquiry"', '<span id="contact"></span><section class="inquiry-page home-inquiry"', text)
         if "/" + path_of(target) in CONF["titles"]:
             text = set_text(text, CONF["titles"]["/" + path_of(target)])
         text = tidy_links(text, page, moved)
@@ -395,6 +406,9 @@ def build(source, out, stage):
 
     files = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
     problems = check(files, done, indexed, rows, redirects, base, live)
+    script = (out / "assets/support.js").read_text("utf-8")
+    problems += [f"assets/support.js に {word} がありません（フォームが送信できなくなります）"
+                 for word in ("rinkInquiryToken", "data-inquiry-extra", "rink:inquiry-sent", "api/inquiry.php") if word not in script]
     if problems:
         shutil.rmtree(out)
         raise ValueError("公開用のファイルを作れませんでした\n  " + "\n  ".join(problems[:40]))

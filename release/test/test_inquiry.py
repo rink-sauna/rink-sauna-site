@@ -9,6 +9,7 @@ import re
 import ssl
 import sys
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -24,8 +25,8 @@ NOTICE = "Rink｜HPお問合せ 種別：見積依頼"
 
 class Recaptcha(http.server.BaseHTTPRequestHandler):
     """Googleの代わりに答える。送られてきた token の名前で答えを変える"""
-    answers = {"good": {"success": True, "score": 0.9, "action": "inquiry"},
-               "robot": {"success": True, "score": 0.1, "action": "inquiry"},
+    answers = {"good": {"success": True, "score": 0.5, "action": "inquiry"},
+               "robot": {"success": True, "score": 0.4, "action": "inquiry"},
                "other": {"success": True, "score": 0.9, "action": "login"},
                "expired": {"success": False, "error-codes": ["timeout-or-duplicate"]},
                "wrong-key": {"success": False, "error-codes": ["invalid-input-secret"]}}
@@ -161,6 +162,18 @@ class Inquiry(unittest.TestCase):
         for _ in range(6):
             self.accepted(inquiry())
         self.refused(429, inquiry())
+
+    def test_受付の記録による判断(self):
+        def records(rows):
+            (AFTER / "records.php").write_text("<?php http_response_code(404); exit; ?>\n" + json.dumps({"key": "k", "rows": rows}))
+        now, data = int(time.time()), inquiry()
+        records({str(n): {"reference": "x", "ip": str(n), "at": now, "sent": True} for n in range(60)})
+        self.refused(429, data)                                             # 全体で1時間に60件まで
+        row = {"reference": "x", "ip": "x", "at": now, "sent": False}
+        records({data["requestId"]: row})
+        self.refused(409, data)                                             # 同じ送信がまだ処理中
+        records({data["requestId"]: {**row, "at": now - 61}})
+        self.assertEqual(len(self.accepted(data)[1]), 2)                    # 途中で止まっていたら、やり直せる
 
     def test_入力の確認(self):
         for field, values in {"kind": ["", "materials", None], "timing": ["", "来年"], "name": ["", " 　", "あ" * 101, ["配列"]], "company": ["あ" * 161],

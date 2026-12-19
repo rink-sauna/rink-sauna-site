@@ -15,6 +15,7 @@ jobs:
 
   deploy:
     name: ロリポップへ送る
+    if: vars.RINK_DEPLOY == 'on'
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -29,6 +30,9 @@ jobs:
           SSH_USER: ${{ secrets.LOLIPOP_SSH_USER }}
           SSH_KEY: ${{ secrets.LOLIPOP_SSH_KEY }}
         run: |
+          # 続けて変更したときや、前の回を「やり直し」したときに、古い版で上書きしない
+          newest=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/main)
+          [[ $newest == "$GITHUB_SHA"* ]] || { echo "::warning::main にもっと新しい版があるので、この回は送りません"; exit 0; }
           install -m 700 -d ~/.ssh
           cp release/server/known_hosts ~/.ssh/known_hosts
           (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/id_rsa)
