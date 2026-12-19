@@ -1,0 +1,28 @@
+# 基本：検索エンジン全般を許可
+User-agent: *
+Allow: /
+
+# AI検索クローラーを明示的に許可
+User-agent: OAI-SearchBot     # OpenAI SearchGPT用
+Allow: /
+User-agent: PerplexityBot     # Perplexityの検索用
+Allow: /
+User-agent: Claude-User       # Claudeの閲覧用エージェント
+Allow: /
+User-agent: Applebot          # Appleの検索（Spotlight/Safari等）
+Allow: /
+
+# 学習系（トレーニング用途）
+User-agent: GPTBot            # OpenAIの学習クローラー
+Disallow: /
+User-agent: ClaudeBot         # Anthropicの学習クローラー
+Disallow: /
+User-agent: CCBot             # Common Crawl
+Disallow: /
+User-agent: Google-Extended   # GoogleのAI学習用オプトアウト
+Disallow: /
+User-agent: Applebot-Extended # AppleのAI学習用オプトアウト
+Disallow: /
+
+# サイトマップ
+Sitemap: https://rink-sauna.com/sitemap_index.xml

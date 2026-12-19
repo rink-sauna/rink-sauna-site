@@ -1,0 +1,45 @@
+{
+  "stage": "preview",
+  "origin": "https://rink-sauna.com",
+  "folder": "rink-site",
+  "redirect_status": 302,
+  "gtm": "GTM-M3QD5NT4",
+  "ga4": [
+    "G-8B1PXNPP1J",
+    "G-4NWZRJC32W"
+  ],
+  "recaptcha_site_key": "6Lc4gGsqAAAAAJZdtLCqdmZmDVzOqVXH684iVW57",
+  "x_account": "@Rink_SAUNA",
+  "site_name": "Rink SAUNA",
+  "site_alternate_names": [
+    "リンクサウナ",
+    "Rink SAUNA リンクサウナ"
+  ],
+  "default_image": "assets/brand/rink-film-09-wide.webp",
+  "titles": {
+    "/": "Rink SAUNA リンクサウナ｜国産ヒノキを使った高品質バレルサウナ"
+  },
+  "column": {
+    "title": "コラム一覧｜Rink SAUNA",
+    "heading": "バレルサウナの購入やアウトドアの家庭用サウナに関するコラム",
+    "description": "バレルサウナやアウトドアの家庭用サウナをお求めでしたら、Rink SAUNAをご検討ください。日本製のバレルサウナは、最高級ヒノキを使用した高耐久性設計で、屋外やアウトドアにも最適です。こちらでは、バレルサウナの購入やアウトドアの家庭用サウナに関するコラム一覧をご紹介いたします。"
+  },
+  "organization": {
+    "name": "Rink株式会社",
+    "alternateName": "Rink SAUNA",
+    "logo": "https://rink-sauna.com/assets/logo.webp",
+    "email": "contact@rink-sauna.com",
+    "address": {
+      "@type": "PostalAddress",
+      "postalCode": "889-1201",
+      "addressRegion": "宮崎県",
+      "addressLocality": "児湯郡都農町",
+      "streetAddress": "大字川北1184-12",
+      "addressCountry": "JP"
+    },
+    "sameAs": [
+      "https://x.com/Rink_SAUNA",
+      "https://www.instagram.com/rink_sauna/"
+    ]
+  }
+}

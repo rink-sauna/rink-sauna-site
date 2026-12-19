@@ -1,0 +1,42 @@
+name: ロリポップへの公開
+on:
+  push:
+    branches: [main, claude/lolipop-launch]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: 組み立てと試験
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: bash release/test/run.sh
+
+  # GitHubの設定で変数 RINK_DEPLOY を on にするまで動かない
+  deploy:
+    name: ロリポップへ送る
+    if: github.ref == 'refs/heads/main' && vars.RINK_DEPLOY == 'on'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency: lolipop
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 release/build.py
+      - name: 送る
+        env:
+          SSH_USER: ${{ secrets.LOLIPOP_SSH_USER }}
+          SSH_KEY: ${{ secrets.LOLIPOP_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          cp release/server/known_hosts ~/.ssh/known_hosts
+          (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/id_rsa)
+          bash release/deploy.sh _public "$SSH_USER@ssh.lolipop.jp" 2222

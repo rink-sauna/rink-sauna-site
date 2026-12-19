@@ -1,0 +1,31 @@
+お問合せがありました。
+
+種別：見積依頼
+導入時期：3か月以内
+
+会社名：株式会社サンプル
+お名前：試験 太郎
+E-Mail：customer@example.com
+お電話：090-1234-5678
+
+コメント：Rink SAUNA 導入の見積り相談
+
+台数：1台
+
+よろしくお願いします。
+
+---
+▼サイト計測情報
+受付番号: {reference}
+Google Click ID: TESTGCLID
+Yahoo Click ID: null
+Facebook Click ID: null
+GA4 Client ID: 123.456
+UTM Source: google
+UTM Medium: null
+UTM Campaign: null
+リファラー: null
+初回ランディングページ: https://rink-sauna.com/?gclid=TESTGCLID
+---
+
+以上
