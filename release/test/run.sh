@@ -22,7 +22,7 @@ EOF
 chmod +x "$T/bin/ssh"
 ln -s . "$T/after/web"
 ln -s . "$T/before/web"
-send() { SERVER="$T/$1" PATH="$T/bin:$PATH" bash release/deploy.sh "$T/$2" test; }
+send() { SERVER="$T/$1" PATH="$T/bin:$PATH" bash release/deploy.sh "$T/$2" test | sed 's/^::notice::/（試験。本物のロリポップには送っていません）/'; }
 send before preview
 send after preview
 mkdir -p "$T/after/rink-site/wp-content/uploads"
