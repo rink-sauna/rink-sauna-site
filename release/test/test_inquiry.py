@@ -223,7 +223,7 @@ class Inquiry(unittest.TestCase):
             button = re.search(r"<button[^>]*data-inquiry-submit[^>]*>", seen)
             if not button:
                 self.skipTest("Chromeでページを開けませんでした")      # 試験の機械の都合で、公開を止めない
-            self.assertNotIn("disabled", button[0])
+            self.assertNotIn("disabled", button[0], "フォームの部品が欠けているか、support.js が途中で止まっていて、送信できません")
 
     def test_正しくない送り方(self):
         self.refused(403, inquiry(), Origin="https://example.com")

@@ -8,9 +8,10 @@ set -euo pipefail
 key=~/.ssh/rink-deploy
 on_server() { bash release/server/ssh.sh "$account" "$1"; }
 
+echo "貼り付けは、Git Bash の画面では右クリックして「Paste」、ほかの画面では Ctrl+V です。"
 read -rp "SSHのアカウント: " account
 [[ -f $key ]] || ssh-keygen -q -t ed25519 -N "" -C rink-deploy -f "$key"
-echo "SSHのパスワードを聞かれたら、貼り付けて Enter を押してください（入力しても、画面には何も出ません）。"
+echo "SSHのパスワードを聞かれたら、同じように貼り付けて Enter を押してください（画面には何も出ませんが、入っています）。"
 ssh-copy-id -i "$key.pub" -p 2222 -o UserKnownHostsFile=release/server/known_hosts -o StrictHostKeyChecking=yes "$account@ssh.lolipop.jp"
 
 if on_server "[ -f rink-private/config.php ]" < /dev/null; then

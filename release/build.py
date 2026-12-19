@@ -10,6 +10,7 @@ import csv
 from html import escape, unescape
 from html.parser import HTMLParser
 import json
+import os
 import posixpath
 from pathlib import Path
 import re
@@ -309,7 +310,13 @@ class Parts(HTMLParser):
 def check(files, pages, indexed, rows, redirects, base, live):
     """files は出力した全ファイルの名前、pages はそのうちページの中身。"""
     problems, linked = [], {"index.html"}
-    parts = {page: Parts(text) for page, text in pages.items()}
+    parts = {}
+    for page, text in pages.items():
+        try:
+            parts[page] = Parts(text)
+        except ValueError as error:
+            raise ValueError(f"{page}: ページの中のデータ（見積もりの値段表など）の書き方が正しくありません。数字にカンマを付けていないか、"
+                             f"カンマや引用符が余っていないかを見てください（{error}）") from error
 
     def exists(path):
         path = unquote(path)
@@ -363,10 +370,10 @@ def check(files, pages, indexed, rows, redirects, base, live):
     return problems
 
 
-# 本体価格が「機種・税別・税込」の順に書かれている形（商品のカード、トップのカード、見積もりの選択欄、比較のデータ）
-PRICED = [r'data-product-id="(R\d+)"(?:(?!data-product-id).)*?本体価格（税別）</span><strong>([\d,]+)円</strong><span class="p-price-tax">税込 ([\d,]+)円',
-          r'<h3>(R\d+)</h3>(?:(?!<h3>).)*?<strong>([\d.]+)</strong>万円(?:(?!<h3>).)*?税込 ([\d,]+)円',
-          r'i-barrel (R\d+) ｜ ([\d,]+)円()',
+# 値段の枠（商品のカードと、商品ページの見出しの下）。「本体価格（税別）」などの名前、税別、税込
+PRICE_BOX = r'<span class="p-price-label">([^<]*)</span><strong>([^<]*)</strong><span class="p-price-tax">([^<]*)</span>'
+# 本体価格が「機種・税別・税込」の順に書かれている、ほかの形（トップのカード、比較のデータ）
+PRICED = [r'<h3>(R\d+)</h3>(?:(?!<h3>).)*?<strong>([\d.]+)</strong>万円(?:(?!<h3>).)*?税込 ([\d,]+)円',
           r'"id":\s*"(R\d+)"(?:(?!"id":).)*?"price":\s*"([\d,]+)円",\s*"basis":\s*"[^"]*税込 ([\d,]+)円']
 
 
@@ -376,24 +383,46 @@ def check_prices(pages):
               if (found := re.search(r'id="estimate-catalog-data">(.*?)</script>', text, re.S))}
     table = tables["estimate/index.html"]
     problems = [f"{page}: 見積もりの値段表が、費用見積のページ（estimate/）と違います" for page in tables if tables[page] != table]
-    models = {model["code"]: model["price"] for model in table["models"]}
+    items = [item for group in table.values() if isinstance(group, list) for item in group if item.get("price")]
+    for item in items:
+        if not isinstance(item["price"], int):
+            raise ValueError(f'estimate/index.html: 見積もりの値段表の price は、1350000 のように数字だけで書いてください（{item["price"]}）')
+    models = {item["code"]: item["price"] for item in items if "code" in item}
+    labels = {item.get("label") or item["name"]: f'{item["price"]:,}' for item in items}
+
+    def boxes(text):
+        return {name: re.findall(r"([\d,]+)円", f"{net} {tax}") for name, net, tax in re.findall(PRICE_BOX, text)}
+
+    heads = {page: boxes(text.split("data-product-id")[0]) for page, text in pages.items()}     # 商品ページの見出しの下
     for page, text in pages.items():
         found = [hit for shape in PRICED for hit in re.findall(shape, text, re.S)]
-        own = re.fullmatch(r"products/(r\d+)/index\.html", page)
-        if own:     # 機種のページは、見出しの下と仕様の表にも書いてある
-            found += [(own[1].upper(), *hit) for hit in
-                      re.findall(r'<h1(?:(?!data-product-id).)*?本体価格（税別）</span><strong>([\d,]+)円</strong><span class="p-price-tax">税込 ([\d,]+)円', text, re.S)
-                      + re.findall(r"本体価格</dt><dd>([\d,]+)円（税別）／([\d,]+)円（税込）", text)]
+        if own := re.fullmatch(r"products/(r\d+)/index\.html", page):
+            found += [(own[1].upper(), *hit) for hit in [price for name, price in heads[page].items() if name.startswith("本体価格")]
+                      + re.findall(r"本体価格</dt><dd>([\d,]+)円（税別）／([\d,]+)円（税込）", text) if len(hit) == 2]
         for code, net, tax in found:
             right = models.get(code)
-            if right and (net not in (f"{right:,}", f"{right / 10000:g}") or tax not in ("", f"{right * 11 // 10:,}")):
-                problems.append(f"{page}: {code} の本体価格（{net}{f' / 税込 {tax}' if tax else ''}）が、見積もりの値段表の {right:,}円 と違います")
+            if right and (net not in (f"{right:,}", f"{right / 10000:g}") or tax != f"{right * 11 // 10:,}"):
+                problems.append(f"{page}: {code} の本体価格（{net} / 税込 {tax}）が、見積もりの値段表の {right:,}円 と違います")
+        # 商品のカード（オプション品やストーブも）は、行き先の商品ページと同じ値段か
+        for card in re.findall(r'<article class="p-product-card".*?</article>', text, re.S):
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(page), re.search(r'href="([^"#?]+)', card)[1])) + "/index.html"
+            for name, price in boxes(card).items():
+                right = heads.get(target, {}).get(name)
+                if right and price != right:
+                    problems.append(f'{page}: {path_of(target)} のカードの{name}（{" / 税込 ".join(price)}）が、その商品のページの {" / 税込 ".join(right)} と違います')
+        # 見積もりの画面の、選択欄と地域別の配送料
+        for label, price in re.findall(r">([^<>｜]+?)(?: ｜ |<small>)([\d,]+)円", text) if page in tables else []:
+            if labels.get(label, price) != price:
+                problems.append(f"{page}: 選択欄の {label}（{price}円）が、見積もりの値段表の {labels[label]}円 と違います")
+        for area in table["shipping"] if "estimate-freight-table" in text else []:
+            right = f'{area["base"]:,}円<small>追加1台 ＋{area["base"] * area["extra_percent"] // 100:,}円'
+            if f'<strong>{area["area"]}</strong><span>{right}' not in text:
+                problems.append(f'{page}: 「地域別の配送料を見る」の {area["area"]} が、見積もりの値段表（{plain(right)}）と違います')
     # 書き方の形が変わっても、値段そのものがどこにもなければ気づけるようにする
-    for group in table.values():
-        for item in group if isinstance(group, list) else []:
-            where = f'products/{item["code"].lower()}/' if item in table["models"] else "products/"
-            if item.get("price") and not any(f'{item["price"]:,}円' in text for page, text in pages.items() if page.startswith(where)):
-                problems.append(f'{where}: 見積もりの値段表にある {item.get("code") or item.get("id")} の {item["price"]:,}円 が出てきません')
+    for item in items:
+        where = f'products/{item["code"].lower()}/' if "code" in item else "products/"
+        if not any(re.search(rf'(?<![\d,]){item["price"]:,}円', text) for page, text in pages.items() if page.startswith(where)):
+            problems.append(f'{where}: 見積もりの値段表にある {item.get("code") or item["label"]} の値段が、「{item["price"]:,}円」の形で出てきません')
     return problems
 
 
@@ -486,4 +515,4 @@ if __name__ == "__main__":
     try:
         build(args.source, args.out, args.stage)
     except ValueError as error:
-        sys.exit(f"::error::{error}".replace("\n", "%0A"))
+        sys.exit(f"::error::{error}".replace("\n", "%0A") if os.environ.get("GITHUB_ACTIONS") else str(error))

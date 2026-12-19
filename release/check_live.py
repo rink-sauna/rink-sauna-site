@@ -108,8 +108,8 @@ for path in ("/", "/assets/site.css"):
     expect(cache == "no-cache", f"{path} のキャッシュの設定が効いていません（{cache}）")
 code, _, text, _ = get(page("/no-such-page/deep/"))
 expect(code == 404 and f'href="{BASE}assets/site.css' in text, f"404ページが正しく出ません（{code}）")
-code = get(page("/api/inquiry.php"))[0]
-expect(code == 405, {503: "フォームの設定（rink-private/config.php）がまだ入っていません"}.get(code, f"フォームの受付が動いていません（{code}）"))
+ready = get(page("/api/inquiry.php"))[0]
+expect(ready == 405, {503: "フォームの設定（rink-private/config.php）がまだ入っていません"}.get(ready, f"フォームの受付が動いていません（{ready}）"))
 # 実際のお問い合わせに近い中身を、わざと「同意なし」で送る。受付まで届けば同意の所だけを断られ（422）、メールは送られない
 code, _, text, _ = get(page("/api/inquiry.php"), {
     "kind": "estimate", "timing": "3か月以内", "company": "（株）サンプル & Co.", "name": "確認 太郎", "email": "check@example.com",
@@ -121,8 +121,10 @@ code, _, text, _ = get(page("/api/inquiry.php"), {
     "gclid": "Cj0KCQiA-check_" * 6, "yclid": "", "fclid": "", "ga4_client_id": "1234567890.1234567890",
     "utm_source": "google", "utm_medium": "cpc", "utm_campaign": "バレルサウナ|検索", "referrer": "https://www.google.com/",
     "landing_page": page("/products/r15/") + "?utm_source=google&utm_medium=cpc&gclid=Cj0KCQiA-check_"})
-expect(code == 503 or '"fields":["consent"]' in text,
-       f"フォームの送信が、受付に届く前に止められています（{code}）。ロリポップのWAFが原因かもしれません")
+if ready == 405 and '"fields":[' in text:
+    expect('"fields":["consent"]' in text, f"受付の入力の決まりと、ここで送る見本が合っていません。見本を直してください（{text}）")
+elif ready == 405:
+    expect(False, f"フォームの送信が、受付に届く前に止められています（{code}）。ロリポップのWAFが原因かもしれません")
 for name in ("config.php", "records.php"):
     code, _, text, _ = get(f"{ORIGIN}/rink-private/{name}")
     expect(code >= 400 or not text.strip(), f"rink-private/{name} の中身が外から見えています")
