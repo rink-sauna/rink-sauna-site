@@ -118,6 +118,8 @@ TypesConfig /etc/mime.types
 </FilesMatch>
 php_admin_value sendmail_path "$T/sendmail -t -i"
 php_admin_value auto_prepend_file "$T/waf.php"
+# 書き換えた設定が、すぐ次の送信から効くようにする
+php_admin_value opcache.enable 0
 EOF
   site 8443 "$T/after/rink-site" https://rink-sauna.com:443 on
   site 8080 "$T/after/rink-site" http://rink-sauna.com:80 off
