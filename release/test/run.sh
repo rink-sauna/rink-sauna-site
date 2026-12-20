@@ -16,12 +16,25 @@ python3 release/build.py --stage preview --out "$T/preview"
 wrong=$(find "$T/live" -name '*.js' -print0 | xargs -0 -n 1 node --check 2>&1) \
   || { echo "::error::JavaScriptに書き間違いがあります: $(grep -E '\.js:[0-9]+$|^[A-Za-z]*Error' <<< "$wrong" | sed 's#.*/live/##' | tr '\n' ' ')"; exit 1; }
 
-# ロリポップの代わりに、手元のフォルダへ deploy.sh で送る（SSHの代わりに、その場で命令を実行する）
+# ロリポップの代わりに、手元のフォルダへ deploy.sh で送る（SSHの代わりに、その場で命令を実行する）。
+# hidden に書いた回数だけ、つないだ直後に web が見えない形にする。cut があれば、送っている途中で1回切る
 cat > "$T/bin/ssh" <<'EOF'
 #!/bin/sh
-cd "$SERVER" && for command; do :; done && exec sh -c "$command"
+for command; do :; done
+cd "$SERVER" || exit
+left=$(cat hidden 2> /dev/null || echo 0)
+if [ "$left" -gt 0 ]; then
+  echo $((left - 1)) > hidden
+  mkdir -p empty && cd empty
+elif [ -e cut ]; then
+  rm cut
+  head -c 100000 | sh -c "$command"
+  exit
+fi
+exec sh -c "$command"
 EOF
-chmod +x "$T/bin/ssh"
+printf '#!/bin/sh\n' > "$T/bin/sleep"
+chmod +x "$T/bin/ssh" "$T/bin/sleep"
 ln -s . "$T/after/web"
 ln -s . "$T/before/web"
 send() { SERVER="$T/$1" PATH="$T/bin:$PATH" bash release/deploy.sh "$T/$2" test | sed 's/^::notice::/（試験。本物のロリポップには送っていません）/'; }
@@ -34,6 +47,19 @@ send after live
 [ -e "$T/after/rink-site/wp-content/uploads/photo.jpg" ]   # 旧サイトの画像は残す
 [ -z "$(find "$T/after/rink-site" -path '*/wp-content' -prune -o ! -name .rink-site \( -type d ! -perm 705 -o -type f ! -perm 604 \) -print)" ]
 if send after preview > /dev/null; then echo "::error::本番用が出ているのに、確認用で上書きできてしまいます"; exit 1; fi
+# 一時的な不調。前の回が入れ替えの途中で止まり、web が2回見えず、送っている途中で1回切れても、最後には正しく送る
+mv "$T/after/rink-site" "$T/after/rink-site.old"
+echo 2 > "$T/after/hidden"
+touch "$T/after/cut"
+[ "$(send after live | grep -c '^[1-3]回目: ')" = 3 ]
+[ -e "$T/after/rink-site/index.html" ]
+[ -e "$T/after/rink-site/wp-content/uploads/photo.jpg" ]
+[ ! -e "$T/after/rink-site.old" ]
+# 不調が続くときは、公開中のファイルを残したまま、失敗として終わる
+echo 99 > "$T/after/hidden"
+if send after live > /dev/null; then echo "::error::送れていないのに、送れたことになっています"; exit 1; fi
+rm "$T/after/hidden"
+[ -e "$T/after/rink-site/index.html" ]
 
 # 準備の道具。WordPressの代わりに、写す道具が読む3か所だけを答える（after では設定が見つからないことにする）
 cat > "$T/before/wp-load.php" <<'EOF'
@@ -62,6 +88,8 @@ said=$(setup before)
 [ "$(php -r 'echo json_encode(require $argv[1]);' "$T/before/rink-private/config.php")" = '{"to":["to@example.com","to2@example.com"],"bcc":["copy@example.com"],"reply_to":"reply@example.com","test_to":"test@example.com","recaptcha_secret":"secret'"'"'key"}' ]
 [ "$(stat -c %a "$T/before/rink-private/config.php")" = 600 ]
 [[ $(setup before) == *"そのままにしました"* ]]
+echo 1 > "$T/before/hidden"
+if setup before > /dev/null; then echo "::error::つながらなかったのに、フォームの設定を書き直しています"; exit 1; fi
 if setup after > /dev/null; then echo "::error::WordPressの設定を読み取れないのに、写したことになっています"; exit 1; fi
 [ ! -e "$T/after/rink-private/config.php" ]
 cp release/test/wordpress.htaccess "$T/before/.htaccess"

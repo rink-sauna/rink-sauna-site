@@ -60,6 +60,4 @@ jobs:
             echo "::error::登録した中身の形が違うので、送っていません。登録し直してください:$wrong"
             exit 1
           fi
-          # ロリポップは、つないだ直後だけ失敗することがある。1分待って、もう1回だけ送る
-          set -o pipefail
-          bash release/deploy.sh _public "$SSH_USER" | sed 's/^::error::/1回目: /' || { sleep 60; bash release/deploy.sh _public "$SSH_USER"; }
+          bash release/deploy.sh _public "$SSH_USER"

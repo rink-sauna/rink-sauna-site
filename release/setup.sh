@@ -20,10 +20,14 @@ else
 fi
 ssh-copy-id -i "$key.pub" -p 2222 -o UserKnownHostsFile=release/server/known_hosts -o StrictHostKeyChecking=yes "$account@ssh.lolipop.jp"
 
-if on_server "[ -f rink-private/config.php ]" < /dev/null; then
+code=0
+on_server "[ -f rink-private/config.php ]" < /dev/null || code=$?
+if [[ $code == 0 ]]; then
   echo "フォームの設定はもうあるので、そのままにしました。"
   exit
 fi
+# 1 は「まだない」。ほかは見に行けなかっただけなので、今ある設定を書き直さないように止まる
+[[ $code == 1 ]] || { echo "ロリポップにつながりませんでした。少し待って、もう一度実行してください。"; exit 1; }
 echo "試し送りの通知は、本物と同じ件名で届きます。お客様の問い合わせと混ざらないように、自分のアドレスを入れてください。"
 read -rp "試し送りを受け取るメールアドレス: " test_to
 [[ $test_to =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || { echo "メールアドレスの書き方を確かめて、もう一度実行してください。"; exit 1; }
