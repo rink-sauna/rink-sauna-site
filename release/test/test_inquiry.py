@@ -212,20 +212,44 @@ class Inquiry(unittest.TestCase):
             for kind in re.findall(r'name="kind" value="(.*?)"', text):
                 self.accepted(inquiry(kind=kind))
 
+    def chrome(self, page):
+        """計測タグのない確認用のページをChromeで開き、動いたあとの画面の中身を返す"""
+        try:
+            seen = subprocess.run([
+                "google-chrome", "--headless", "--no-sandbox", "--ignore-certificate-errors", f"--user-data-dir={WORK / 'chrome'}",
+                "--host-resolver-rules=MAP rink-sauna.com 127.0.0.1:9443, MAP * ~NOTFOUND", "--virtual-time-budget=5000",
+                "--dump-dom", f"https://rink-sauna.com/rink-site/{page}"], capture_output=True, text=True, timeout=60).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            seen = ""
+        if "data-inquiry-submit" not in seen:
+            self.skipTest("Chromeでページを開けませんでした")      # 試験の機械の都合で、公開を止めない
+        return seen
+
     def test_画面の送信ボタンが押せる(self):
-        """support.js が途中で止まると、ボタンは押せないまま残る。計測タグのない確認用のページを、Chromeで開いて見る"""
+        """support.js が途中で止まると、ボタンは押せないまま残る"""
         for page in ("", "contact/"):
-            try:
-                seen = subprocess.run([
-                    "google-chrome", "--headless", "--no-sandbox", "--ignore-certificate-errors", f"--user-data-dir={WORK / 'chrome'}",
-                    "--host-resolver-rules=MAP rink-sauna.com 127.0.0.1:9443, MAP * ~NOTFOUND", "--virtual-time-budget=5000",
-                    "--dump-dom", f"https://rink-sauna.com/rink-site/{page}"], capture_output=True, text=True, timeout=60).stdout
-            except (OSError, subprocess.TimeoutExpired):
-                seen = ""
-            button = re.search(r"<button[^>]*data-inquiry-submit[^>]*>", seen)
-            if not button:
-                self.skipTest("Chromeでページを開けませんでした")      # 試験の機械の都合で、公開を止めない
-            self.assertNotIn("disabled", button[0], "フォームの部品が欠けているか、support.js が途中で止まっていて、送信できません")
+            button = re.search(r"<button[^>]*data-inquiry-submit[^>]*>", self.chrome(page))[0]
+            self.assertNotIn("disabled", button, "フォームの部品が欠けているか、support.js が途中で止まっていて、送信できません")
+
+    def test_WAFに止められたら整えて送り直す(self):
+        """ロリポップのWAFの代わり（run.sh の waf.php）に止められる文と広告のURLを、画面から送る"""
+        folder = BEFORE.parent / "rink-site/contact"
+        (folder / "try.html").write_text((folder / "index.html").read_text("utf-8") + """<script>addEventListener('load', () => {
+            const form = document.querySelector('[data-inquiry-form]');
+            for (const [name, value] of Object.entries({
+                name: '試験 太郎', email: 'a+b=c@example.com', phone: '(090) 1234-5678', timing: '未定', message: 'R15 or R18\\n幅 W=3,000mm（税込）',
+                gclid: 'T-1_x', landing_page: 'https://rink-sauna.com/?utm_term=%E6%9C%A8%20or+b&gclid=T-1_x' })) form.elements.namedItem(name).value = value;
+            form.elements.namedItem('consent').checked = true;
+            window.rinkInquiryToken = () => 'good';
+            form.requestSubmit();
+        });</script>""", "utf-8")
+        seen, sent = self.chrome("contact/try.html"), mails()
+        self.assertRegex(seen, r"RINK-\d{8}-[0-9A-F]{6}")
+        self.assertEqual([m[2]["To"] for m in sent], ["test@example.com", "a+b=c@example.com"])
+        notice = body(sent[0][2])
+        for line in ("お名前：試験　太郎", "お電話：(090) 1234-5678", "コメント：R15　or　R18", "幅　W＝3,000mm（税込）", "Google Click ID: T-1_x",
+                     "初回ランディングページ: https://rink-sauna.com/?utm_term=%E6%9C%A8_or_b&gclid=T-1_x"):
+            self.assertIn(line, notice.split("\n"))
 
     def test_正しくない送り方(self):
         self.refused(403, inquiry(), Origin="https://example.com")

@@ -117,10 +117,12 @@ code, _, text, _ = get(page("/api/inquiry.php"), {
     "message": "Rink SAUNA 導入の見積り相談\n台数：1台\n【1台目】Rink i-barrel R15\nRink i-barrel R15：1,350,000円（税別）\n"
                "現在の選択分（税別）：1,690,000円\n※基礎・電気・給排水工事等は含みません。\n\n"
                "はじめまして。庭（約3m×4m）に置けますか？ 予算は200万円以下、できれば50%は補助金で…と考えています。\n"
-               "参考にしたページ: https://rink-sauna.com/products/r15/?a=1&b=2#spec\n「5.5kW」と「8kW」の違いも知りたいです; よろしくお願いします。\n" * 4,
+               "参考にしたページ: https://rink-sauna.com/products/r15/?a=1&b=2#spec\n「5.5kW」と「8kW」の違いも知りたいです; よろしくお願いします。\n" * 4
+               # 止められたあとに inquiry-live.js が整えて送り直す形も、止められないか見る
+               + "電気　or　薪で迷っています。W＝3,000　D＝2,500　（＜br＞　..／　Cc：　select　a　from　b）",
     "gclid": "Cj0KCQiA-check_" * 6, "yclid": "", "fclid": "", "ga4_client_id": "1234567890.1234567890",
     "utm_source": "google", "utm_medium": "cpc", "utm_campaign": "バレルサウナ|検索", "referrer": "https://www.google.com/",
-    "landing_page": page("/products/r15/") + "?utm_source=google&utm_medium=cpc&gclid=Cj0KCQiA-check_"})
+    "landing_page": page("/products/r15/") + "?utm_source=google&utm_medium=cpc&utm_term=sauna_or_spa&gclid=Cj0KCQiA-check_"})
 if ready == 405 and '"fields":[' in text:
     expect('"fields":["consent"]' in text, f"受付の入力の決まりと、ここで送る見本が合っていません。見本を直してください（{text}）")
 elif ready == 405:

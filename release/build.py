@@ -499,7 +499,7 @@ def build(source, out, stage):
     problems = check(files, done, indexed, rows, redirects, base, live) + check_prices(done)
     script = (out / "assets/support.js").read_text("utf-8")
     problems += [f"assets/support.js に {word} がありません（フォームが送信できなくなります）"
-                 for word in ("rinkInquiryToken", "data-inquiry-extra", "rink:inquiry-sent", "api/inquiry.php") if word not in script]
+                 for word in ("rinkInquiryToken", "rinkInquiryTidy", "data-inquiry-extra", "rink:inquiry-sent", "api/inquiry.php") if word not in script]
     if problems:
         shutil.rmtree(out)
         raise ValueError("公開用のファイルを作れませんでした\n  " + "\n  ".join(problems[:40]))

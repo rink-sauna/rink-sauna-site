@@ -75,6 +75,15 @@ cd "$(dirname "$0")"
 EOF
 chmod +x "$T/sendmail"
 
+# ロリポップのWAFの代わり。1つの欄の中で「or」のあとに「=」があると、受付の手前で止める
+cat > "$T/waf.php" <<'EOF'
+<?php
+if (preg_match('/\bor\s[^"]*=/', file_get_contents('php://input'))) {
+    http_response_code(403);
+    exit('<html><title>403 Error</title></html>');
+}
+EOF
+
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=rink-sauna.com -keyout "$T/key.pem" -out "$T/cert.pem" 2> /dev/null
 site() { # <ポート> <公開フォルダ> <外から見えるURL> <SSLを使うか>
   cat <<EOF
@@ -108,6 +117,7 @@ TypesConfig /etc/mime.types
   SetHandler application/x-httpd-php
 </FilesMatch>
 php_admin_value sendmail_path "$T/sendmail -t -i"
+php_admin_value auto_prepend_file "$T/waf.php"
 EOF
   site 8443 "$T/after/rink-site" https://rink-sauna.com:443 on
   site 8080 "$T/after/rink-site" http://rink-sauna.com:80 off
