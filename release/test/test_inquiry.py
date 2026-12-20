@@ -237,7 +237,7 @@ class Inquiry(unittest.TestCase):
         (folder / "try.html").write_text((folder / "index.html").read_text("utf-8") + """<script>addEventListener('load', () => {
             const form = document.querySelector('[data-inquiry-form]');
             for (const [name, value] of Object.entries({
-                name: '試験 太郎', email: 'a+b=c@example.com', phone: '(090) 1234-5678', timing: '未定', message: 'R15 or R18\\n幅 W=3,000mm（税込）',
+                name: '試験 太郎', email: 'a+b=c@example.com', phone: '(090) 1234-5678', timing: '未定', message: 'Rink SAUNA 導入の見積り相談\\nR15 or R18\\n幅 W=3,000mm（税込）',
                 gclid: 'T-1_x', landing_page: 'https://rink-sauna.com/?utm_term=%E6%9C%A8%20or+b&gclid=T-1_x' })) form.elements.namedItem(name).value = value;
             form.elements.namedItem('consent').checked = true;
             window.rinkInquiryToken = () => 'good';
@@ -247,7 +247,7 @@ class Inquiry(unittest.TestCase):
         self.assertRegex(seen, r"RINK-\d{8}-[0-9A-F]{6}")
         self.assertEqual([m[2]["To"] for m in sent], ["test@example.com", "a+b=c@example.com"])
         notice = body(sent[0][2])
-        for line in ("お名前：試験　太郎", "お電話：(090) 1234-5678", "コメント：R15　or　R18", "幅　W＝3,000mm（税込）", "Google Click ID: T-1_x",
+        for line in ("お名前：試験　太郎", "お電話：(090) 1234-5678", "コメント：Rink SAUNA 導入の見積り相談", "R15　or　R18", "幅　W＝3,000mm（税込）", "Google Click ID: T-1_x",
                      "初回ランディングページ: https://rink-sauna.com/?utm_term=%E6%9C%A8_or_b&gclid=T-1_x"):
             self.assertIn(line, notice.split("\n"))
 
