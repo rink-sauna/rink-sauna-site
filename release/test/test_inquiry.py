@@ -133,8 +133,10 @@ class Inquiry(unittest.TestCase):
         self.assertEqual(len(mails()), 2)
 
     def test_機械の送信は断る(self):
+        (AFTER / "error.log").unlink(missing_ok=True)
         for token in ("robot", "other", "expired", ""):
             self.refused(403, inquiry(token=token))
+        self.assertEqual((AFTER / "error.log").read_text("utf-8").count("機械の送信と判定して断りました"), 4)
 
     def test_確認できないときは通知だけ届く(self):
         for token in ("wrong-key", "google-is-down"):

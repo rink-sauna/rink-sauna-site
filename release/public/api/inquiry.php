@@ -269,6 +269,7 @@ try {
     $v = validate($data);
     $human = is_human($set, text($data, 'token'));
     if ($human === false || ($human === null && text($data, 'website') !== '')) {
+        error_log('inquiry.php: 機械の送信と判定して断りました');
         throw new Refused(403, '送信を確認できませんでした。メールでご相談ください。');
     }
     // 記録が使えなくても、お問い合わせ自体は必ず届ける
