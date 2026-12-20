@@ -236,7 +236,9 @@ class Inquiry(unittest.TestCase):
     def test_設定がないときは受け付けない(self):
         (AFTER / "config.php").unlink()
         self.refused(503, None, method="GET")
+        (AFTER / "error.log").unlink(missing_ok=True)
         self.refused(503, inquiry())
+        self.assertRegex((AFTER / "error.log").read_text("utf-8"), r"\A\[[^\n]+\] inquiry\.php: 宛先が設定されていません\n\Z")
         sample = (HERE.parent / "server/config.sample.php").read_text("utf-8")
         (AFTER / "config.php").write_text(sample)
         self.refused(503, inquiry())

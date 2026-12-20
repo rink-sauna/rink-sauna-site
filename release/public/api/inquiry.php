@@ -8,7 +8,7 @@ declare(strict_types=1);
  *   通知は Rink Desk が件名と項目名で読み取るので、変えるときは両方を合わせる。
  * ・宛先と鍵は、公開フォルダの隣の rink-private/config.php から読む。GitHubには入れない。
  * ・切替前に rink-sauna.com/rink-site/ から送ったときは、設定の test_to だけに届く。
- * ・入力された内容はサーバーに残さない。
+ * ・入力された内容はサーバーに残さない。送れなかった理由だけが rink-private/error.log に残る。
  */
 
 const FROM = 'contact@rink-sauna.com';
@@ -47,6 +47,7 @@ function settings(): array
 {
     $folder = dirname(__DIR__);
     $dir = dirname($folder) . '/rink-private';
+    ini_set('error_log', "$dir/error.log");
     $set = is_file("$dir/config.php") ? require "$dir/config.php" : [];
     $set += [
         'to' => [], 'bcc' => [], 'reply_to' => '', 'test_to' => '', 'recaptcha_secret' => '',
