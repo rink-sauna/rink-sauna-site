@@ -1,7 +1,8 @@
+# main に入れたときは、release.yml がこの試験を呼ぶ
 name: 公開前の試験
 on:
   push:
-    branches: [main, claude/lolipop-launch]
+    branches: [claude/lolipop-launch]
   workflow_call:
 
 permissions:

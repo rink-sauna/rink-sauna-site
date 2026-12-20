@@ -1,6 +1,9 @@
-# 「Actions」→「ロリポップへの公開」→「Run workflow」を押したときだけ、main の中身を送る。main に入れただけでは送らない
+# main に入れた物を、試験に通ったらロリポップへ送る。
+# 「Actions」→「ロリポップへの公開」→「Run workflow」で、今の main をもう一度送ることもできる
 name: ロリポップへの公開
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -26,10 +29,19 @@ jobs:
           SSH_USER: ${{ secrets.LOLIPOP_SSH_USER }}
           SSH_KEY: ${{ secrets.LOLIPOP_SSH_KEY }}
         run: |
-          [[ $SSH_USER && $SSH_KEY ]] || { echo "::error::ロリポップの鍵が登録されていないので、送っていません。Secrets に LOLIPOP_SSH_USER と LOLIPOP_SSH_KEY を登録してから、もう一度「Run workflow」を押してください（release/README.md の「初めて公開するまで」の5）"; exit 1; }
-          # ほかのブランチを選んだときや、前の回を「やり直し」したときに、今の main と違う物を出さない
+          # 続けて直したとき、前の回を「やり直し」したとき、ほかのブランチを選んだときに、今の main と違う物を出さない
           newest=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/main)
-          [[ $newest == "$GITHUB_SHA"* ]] || { echo "::error::今の main と違う中身なので、送っていません。ブランチは main のままで、もう一度「Run workflow」を押してください"; exit 1; }
+          if [[ $newest != "$GITHUB_SHA"* ]]; then
+            [[ $GITHUB_REF != refs/heads/main ]] || { echo "::notice::このあとに main が直されたので、この回では送っていません。新しい方の回が送ります"; exit 0; }
+            echo "::error::main ではない中身なので、送っていません。ブランチは main のままで、もう一度「Run workflow」を押してください"
+            exit 1
+          fi
+          if [[ ! $SSH_USER || ! $SSH_KEY ]]; then
+            why="ロリポップの鍵が登録されていないので、送っていません（release/README.md の「初めて公開するまで」の5）"
+            ! grep -q '"stage": "preview"' release/config.json || { echo "::warning::$why"; exit 0; }
+            echo "::error::$why"
+            exit 1
+          fi
           install -m 700 -d ~/.ssh
           (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/rink-deploy)
           bash release/deploy.sh _public "$SSH_USER"
