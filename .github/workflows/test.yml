@@ -18,3 +18,18 @@ jobs:
         with:
           persist-credentials: false
       - run: bash release/test/run.sh
+
+  reach:
+    name: GitHubからロリポップに届くか（一度だけの確認。ログインはしない）
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          got=$(ssh-keyscan -T 20 -p 2222 -t rsa ssh.lolipop.jp 2>/dev/null)
+          if [[ $got && $(cut -d' ' -f3 <<< "$got") == $(cut -d' ' -f3 release/server/known_hosts) ]]; then echo "::notice::ロリポップに届きました。鍵も登録済みの物と同じです"
+          elif [[ $got ]]; then echo "::warning::届きましたが、鍵が違います"
+          else echo "::warning::ロリポップに届きませんでした"; fi
