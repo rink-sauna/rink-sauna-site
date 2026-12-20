@@ -9,9 +9,15 @@ key=~/.ssh/rink-deploy
 on_server() { bash release/server/ssh.sh "$account" "$1"; }
 
 echo "貼り付けは、Git Bash の画面では右クリックして「Paste」、ほかの画面では Ctrl+V です。"
-read -rp "SSHのアカウント: " account
+account=${1:-}
+[[ -n $account ]] || read -rp "SSHのアカウント: " account
 [[ -f $key ]] || ssh-keygen -q -t ed25519 -N "" -C rink-deploy -f "$key"
-echo "SSHのパスワードを聞かれたら、同じように貼り付けて Enter を押してください（画面には何も出ませんが、入っています）。"
+if [[ -x /mingw64/bin/git-askpass.exe ]]; then
+  export SSH_ASKPASS=$PWD/release/server/password.sh SSH_ASKPASS_REQUIRE=force
+  read -rp "ロリポップの「SSH」の画面でパスワードをコピーしてから、ここで Enter を押してください。小窓が出たら、貼り付けて「OK」を押します。" _
+else
+  echo "SSHのパスワードを聞かれたら、同じように貼り付けて Enter を押してください（画面には何も出ませんが、入っています）。"
+fi
 ssh-copy-id -i "$key.pub" -p 2222 -o UserKnownHostsFile=release/server/known_hosts -o StrictHostKeyChecking=yes "$account@ssh.lolipop.jp"
 
 if on_server "[ -f rink-private/config.php ]" < /dev/null; then
