@@ -18,7 +18,10 @@ jobs:
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    concurrency: lolipop
+    # 続けて直したとき、待っている回を取り消さずに順に動かす（古い回は、下の「送る」で送らずに終わる）
+    concurrency:
+      group: lolipop
+      queue: max
     steps:
       - uses: actions/checkout@v6
         with:
@@ -32,16 +35,21 @@ jobs:
           # 続けて直したとき、前の回を「やり直し」したとき、ほかのブランチを選んだときに、今の main と違う物を出さない
           newest=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/main)
           if [[ $newest != "$GITHUB_SHA"* ]]; then
-            [[ $GITHUB_REF != refs/heads/main ]] || { echo "::notice::このあとに main が直されたので、この回では送っていません。新しい方の回が送ります"; exit 0; }
-            echo "::error::main ではない中身なので、送っていません。ブランチは main のままで、もう一度「Run workflow」を押してください"
+            if [[ $GITHUB_REF == refs/heads/main && $GITHUB_RUN_ATTEMPT == 1 ]]; then
+              echo "::warning::このあとに main が直されたので、この回では送っていません。いちばん新しい回が緑なら、この回の分も一緒に出ています"
+              exit 0
+            fi
+            echo "::error::今の main と違う中身なので、送っていません。今の main を送るときは、ブランチは main のままで「Run workflow」を押してください"
             exit 1
           fi
           if [[ ! $SSH_USER || ! $SSH_KEY ]]; then
-            why="ロリポップの鍵が登録されていないので、送っていません（release/README.md の「初めて公開するまで」の5）"
+            why="ロリポップの鍵が登録されていないので、送っていません。登録したら「Run workflow」で送れます（release/README.md の「初めて公開するまで」の5）"
             ! grep -q '"stage": "preview"' release/config.json || { echo "::warning::$why"; exit 0; }
             echo "::error::$why"
             exit 1
           fi
           install -m 700 -d ~/.ssh
           (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/rink-deploy)
-          bash release/deploy.sh _public "$SSH_USER"
+          # ロリポップは、つないだ直後だけ失敗することがある。1分待って、もう1回だけ送る
+          set -o pipefail
+          bash release/deploy.sh _public "$SSH_USER" | sed 's/^::error::/1回目: /' || { sleep 60; bash release/deploy.sh _public "$SSH_USER"; }
