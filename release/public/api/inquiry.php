@@ -7,7 +7,7 @@ declare(strict_types=1);
  * ・通知と自動返信の文面は、これまでのWordPress（Contact Form 7）と同じ。
  *   通知は Rink Desk が件名と項目名で読み取るので、変えるときは両方を合わせる。
  * ・宛先と鍵は、公開フォルダの隣の rink-private/config.php から読む。GitHubには入れない。
- * ・切替前に rink-sauna.com/rink-site/ から送ったときは、設定の test_to だけに届く。
+ * ・切替前に rink-sauna.com/rink-site/ から送ったときも、宛先は本番と同じ。設定に test_to を書いた間は、そこだけに届く。
  * ・入力された内容はサーバーに残さない。送れなかった理由だけが rink-private/error.log に残る。
  */
 
@@ -53,7 +53,7 @@ function settings(): array
         'to' => [], 'bcc' => [], 'reply_to' => '', 'test_to' => '', 'recaptcha_secret' => '',
         'recaptcha_url' => 'https://www.google.com/recaptcha/api/siteverify', 'origin' => 'https://rink-sauna.com',
     ];
-    if (str_starts_with($_SERVER['REQUEST_URI'], '/' . basename($folder) . '/')) {
+    if ($set['test_to'] && str_starts_with($_SERVER['REQUEST_URI'], '/' . basename($folder) . '/')) {
         $set['to'] = $set['test_to'];
         $set['bcc'] = [];
     }

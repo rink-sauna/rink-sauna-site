@@ -269,9 +269,12 @@ class Inquiry(unittest.TestCase):
         (AFTER / "config.php").write_text(sample)
         self.refused(503, inquiry())
 
-    def test_切替前は試し送りの宛先にだけ届く(self):
-        _, sent = self.accepted(inquiry(), path="/rink-site/api/inquiry.php", port=9443)
-        self.assertEqual([(m[2]["To"], m[2]["Bcc"]) for m in sent], [("test@example.com", None), ("customer@example.com", None)])
+    def test_切替前の宛先(self):
+        """試し送りの宛先があれば、そこだけに届く。なければ、本番と同じ宛先に届く"""
+        for test_to, notice in (("test@example.com", ("test@example.com", None)), ("", ("notice@example.com", "copy@example.com"))):
+            (BEFORE / "config.php").write_text(CONFIG.replace("test@example.com", test_to))
+            _, sent = self.accepted(inquiry(), path="/rink-site/api/inquiry.php", port=9443)
+            self.assertEqual([(m[2]["To"], m[2]["Bcc"]) for m in sent], [notice, ("customer@example.com", None)])
         for name in ("config.php", "records.php"):      # 切替前は、設定の置き場所もURLで開けてしまう
             self.assertTrue((BEFORE / name).exists())
             self.assertEqual(call(None, path=f"/rink-private/{name}", port=9443, method="GET")[1].strip(), "")
