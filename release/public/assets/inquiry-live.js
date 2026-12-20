@@ -32,6 +32,11 @@
   window.rinkInquiryTidy = data => Object.fromEntries(Object.entries(data).map(([name, value]) =>
     [name, typeof value !== 'string' || name === 'email' || name === 'token' ? value : tidy(value)]));
 
-  // 送信できたときだけ、GA4に「contact」を記録する（今のサイトと同じ名前）
-  document.addEventListener('rink:inquiry-sent', () => window.gtag?.('event', 'contact'));
+  // 受け付けたときだけ、GA4の「contact」と、広告の成果（GTMの「フォームの送信」がきっかけのタグ）を1回ずつ記録する。
+  // ボタンを押しただけの合図はGTMへ渡さない。渡すと、失敗ややり直しも成果に数えられてしまう。
+  form.addEventListener('submit', event => event.stopPropagation());
+  document.addEventListener('rink:inquiry-sent', () => {
+    window.gtag?.('event', 'contact');
+    (window.dataLayer ||= []).push({ event: 'gtm.formSubmit', 'gtm.element': form, 'gtm.triggers': '' });
+  });
 })();
