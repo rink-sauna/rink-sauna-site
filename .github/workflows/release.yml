@@ -1,8 +1,6 @@
-# GitHubの設定で変数 RINK_DEPLOY を on にするまで、mainに変更があっても何もしない
+# 「Actions」→「ロリポップへの公開」→「Run workflow」を押したときだけ、main の中身を送る。main に入れただけでは送らない
 name: ロリポップへの公開
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -10,12 +8,10 @@ permissions:
 
 jobs:
   test:
-    if: github.ref == 'refs/heads/main' && vars.RINK_DEPLOY == 'on'
     uses: ./.github/workflows/test.yml
 
   deploy:
     name: ロリポップへ送る
-    if: vars.RINK_DEPLOY == 'on'
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -30,9 +26,9 @@ jobs:
           SSH_USER: ${{ secrets.LOLIPOP_SSH_USER }}
           SSH_KEY: ${{ secrets.LOLIPOP_SSH_KEY }}
         run: |
-          # 続けて変更したときや、前の回を「やり直し」したときに、古い版で上書きしない
+          # ほかのブランチを選んだときや、前の回を「やり直し」したときに、今の main と違う物を出さない
           newest=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/main)
-          [[ $newest == "$GITHUB_SHA"* ]] || { echo "::warning::main にもっと新しい版があるので、この回は送りません"; exit 0; }
+          [[ $newest == "$GITHUB_SHA"* ]] || { echo "::error::今の main と違う中身なので、送っていません。ブランチは main のままで、もう一度「Run workflow」を押してください"; exit 1; }
           install -m 700 -d ~/.ssh
           (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/rink-deploy)
           bash release/deploy.sh _public "$SSH_USER"
