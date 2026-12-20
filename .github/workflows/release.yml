@@ -48,8 +48,18 @@ jobs:
             echo "::error::$why"
             exit 1
           fi
+          # 貼り付けたときに付いた空白や改行を取り、登録した中身の形を先に見る
+          SSH_USER=${SSH_USER//[[:space:]]/}
+          echo "::add-mask::$SSH_USER"
           install -m 700 -d ~/.ssh
-          (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/rink-deploy)
+          (umask 077 && printf '%s\n' "${SSH_KEY//$'\r'/}" > ~/.ssh/rink-deploy)
+          wrong=
+          [[ $SSH_USER =~ ^[a-z0-9]+\.[a-z]+-[A-Za-z0-9-]+$ ]] || wrong+=" LOLIPOP_SSH_USER（ロリポップの「SSH」の画面の「アカウント」）"
+          ssh-keygen -y -P '' -f ~/.ssh/rink-deploy > /dev/null 2>&1 || wrong+=" LOLIPOP_SSH_KEY（rink-deploy の中身を、最初の行から最後の行まで全部）"
+          if [[ $wrong ]]; then
+            echo "::error::登録した中身の形が違うので、送っていません。登録し直してください:$wrong"
+            exit 1
+          fi
           # ロリポップは、つないだ直後だけ失敗することがある。1分待って、もう1回だけ送る
           set -o pipefail
           bash release/deploy.sh _public "$SSH_USER" | sed 's/^::error::/1回目: /' || { sleep 60; bash release/deploy.sh _public "$SSH_USER"; }
