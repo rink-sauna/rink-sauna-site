@@ -1,9 +1,7 @@
-# main に入れた物を、試験に通ったらロリポップへ送る。
-# 「Actions」→「ロリポップへの公開」→「Run workflow」で、今の main をもう一度送ることもできる
+# main に入れただけでは、本番に出ない（2026年12月22日から）。
+# 確認用サイトで見て了解をもらったら、「Actions」→「ロリポップへの公開」→「Run workflow」を押す。今の main を、試験に通ったらロリポップへ送る
 name: ロリポップへの公開
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
