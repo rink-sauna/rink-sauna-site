@@ -198,6 +198,13 @@ def with_tags(text):
     return re.sub(r"<body[^>]*>", lambda m: m[0] + frame, text, count=1)
 
 
+def with_estimate_events(text, page):
+    """見積もりの使われ方をGA4に記録する部品。宛先は、config.json の gtag の1つ目（ふだん見ているGA4）だけ。"""
+    script = (f'<script src="{posixpath.relpath("/assets/estimate-live.js", folder_of(page))}" '
+              f'data-ga4="{CONF["gtag"][0]}" defer></script>')
+    return text.replace("</head>", script + "</head>", 1)
+
+
 TRACKING = "gclid yclid fclid utm_source utm_medium utm_campaign ga4_client_id referrer landing_page".split()
 
 
@@ -474,6 +481,8 @@ def build(source, out, stage):
             indexed[url] = target
         if live and page != "showroom/viewer.html":
             text = with_tags(text)
+            if "data-estimator" in text or "data-inquiry-form " in text:
+                text = with_estimate_events(text, page)
         done[target] = text
 
     page = "column/index.html"

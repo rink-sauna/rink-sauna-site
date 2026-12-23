@@ -28,6 +28,19 @@
 
 宛先のアドレスや鍵は、このリポジトリに入れません（誰でも見られるため）。
 
+## 見積もりの計測
+
+見積もりの使われ方を、GA4（`config.json` の `gtag` の1つ目）に次の名前で記録する。部品は `public/assets/estimate-live.js` で、本番用だけに入る。選んだ条件・金額・フォームの内容は送らない。Google広告などの成果には数えない。
+
+| 名前 | 数えるとき |
+|---|---|
+| `estimate_start` | 見積もりの条件を初めて変えた、または台数を足し引きした（何も変えずに下の2つをしたときも数える） |
+| `estimate_save` | 「見積もり内容をコピー」か「この内容を印刷」を押した |
+| `estimate_consult` | 「この見積もりを添えて相談する」を押した |
+| `estimate_inquiry` | 見積もりを付けた問い合わせを受け付けた |
+
+上の3つは、ページを1回開くごとに1回まで。`estimate_save` か `estimate_consult` のある人を「見積もりを取った人」と数える。ボタンの目印（`data-estimator`、`data-estimate-contact`、`data-copy-summary`、`data-print-estimate`、`data-inquiry-estimate-card`）の名前を変えるときは、部品も一緒に直す。
+
 ## 初めて公開するまで
 
 1〜4はGitHubの設定を待たずに進められる。命令は、パソコンの Git Bash で、このリポジトリのフォルダから実行する。「アカウント」は、1の画面に出るSSHのアカウント。main に取り込む前は、先に `git switch claude/lolipop-launch` を実行する。取り込んだあとは、命令を使うたびに、先に `git switch main && git pull` を実行する（中身が古いと、古いページを送ったり、`check_live.py` が正しい転送を問題と言ったりする）。
